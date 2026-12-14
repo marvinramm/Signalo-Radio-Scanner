@@ -1,5 +1,10 @@
 package app.signalo.ui
 
+import app.signalo.locator.Pose
+import app.signalo.locator.Hold
+import app.signalo.locator.HoldStats
+import app.signalo.locator.Finder3D
+import app.signalo.ui.screens.Sphere3DCard
 import app.signalo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +92,23 @@ class ScreensSnapshotTest {
     private var appSettings by mutableStateOf(AppSettings())
     private var onboarding by mutableStateOf(false)
     private var holdDemo by mutableStateOf(false)
+    private var sphereDemo by mutableStateOf(false)
+
+    /** Sample 3D data: a source east of you and about 30° up, landscape receives 6 dB better. */
+    private val sphereData = Finder3D().apply {
+        for (el in -60..75 step 15) for (az in 0 until 360 step 15) {
+            if (el < -30 && az > 200) continue
+            val c = cos(Math.toRadians(el.toDouble())) * cos(Math.toRadians(30.0)) * cos(Math.toRadians(az - 80.0)) +
+                kotlin.math.sin(Math.toRadians(el.toDouble())) * kotlin.math.sin(Math.toRadians(30.0))
+            add(az.toDouble(), el.toDouble(), -72 + 11 * c, 1_000L + (el + 90) * 40 + az)
+        }
+    }
+    private val holdData = HoldStats().apply {
+        for (az in 0 until 360 step 30) repeat(3) {
+            add(Hold.FLAT_PORTRAIT, az.toDouble(), -70.0 + 8 * cos(Math.toRadians(az - 80.0)), 1_000L)
+            add(Hold.FLAT_LANDSCAPE, az.toDouble(), -64.0 + 8 * cos(Math.toRadians(az - 80.0)), 1_000L)
+        }
+    }
     private var heading by mutableStateOf(32f)
 
     // Rendering takes real time, so "now" is read on every use to keep the sample data fresh.
@@ -223,6 +245,11 @@ class ScreensSnapshotTest {
         geoRecording = true, geoSamples = 164,
         geoEstimate = GeoEstimate(52.51641, 13.37802, 6.5, GeoEstimate.Method.MODEL, 34.0, 164),
         myLocation = fix,
+        pose = Pose(heading, heading, 95f, 28f, Hold.FLAT_PORTRAIT),
+        scan3d = true,
+        sphere = sphereData.means(),
+        bearing3d = sphereData.estimate(),
+        holdAdvice = holdData.advice(Hold.FLAT_PORTRAIT),
     )
 
     private val noControls = object : LocatorControls {
@@ -271,7 +298,9 @@ class ScreensSnapshotTest {
                 LocalResources provides context.resources,
             ) {
                 SignaloTheme(appSettings) {
-                    if (holdDemo) {
+                    if (sphereDemo) {
+                        Surface { Column(Modifier.padding(12.dp)) { Sphere3DCard(noControls, locatorState) } }
+                    } else if (holdDemo) {
                         Surface {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 PrecisionCard(locatorState.copy(bearing = null, sweeping = true), fresh = true)
@@ -328,6 +357,10 @@ class ScreensSnapshotTest {
         onboarding = false
         holdDemo = true
         shoot("locate-turning", "en", null)
+        holdDemo = false
+        sphereDemo = true
+        shoot("locate-3d", "en", null)
+        shoot("locate-3d-de", "de", null)
     }
 
     private fun shoot(name: String, language: String, t: Tab?, dark: Boolean = false) {

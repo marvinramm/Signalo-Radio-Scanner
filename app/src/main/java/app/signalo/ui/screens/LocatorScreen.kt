@@ -199,6 +199,7 @@ fun LocatorView(loc: LocatorControls, s: LocatorState) {
             }
         }
         item { DirectionCard(loc, s) }
+        item { Sphere3DCard(loc, s) }
         item { GeoCard(loc, s) }
     }
 }

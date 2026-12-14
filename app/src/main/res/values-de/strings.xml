@@ -310,4 +310,21 @@
     <string name="onb_start">Los geht’s</string>
     <string name="onb_later">Fehlende Berechtigungen kannst du später erlauben; die App zeigt dort einen Hinweis, wo sie gebraucht werden.</string>
     <string name="set_show_intro">Einführung anzeigen</string>
+    <string name="hold_flat_portrait">flach, hochkant</string>
+    <string name="hold_flat_landscape">flach, quer</string>
+    <string name="hold_upright_portrait">aufrecht, hochkant</string>
+    <string name="hold_upright_landscape">aufrecht, quer</string>
+    <string name="el_above">%1$d° über dir</string>
+    <string name="el_below">%1$d° unter dir</string>
+    <string name="el_level">etwa auf deiner Höhe</string>
+    <string name="s3d_title">3D-Messung</string>
+    <string name="s3d_howto">Richte die vordere Kante des Handys wie eine Taschenlampe aus: geradeaus, nach oben, nach unten und einmal rundherum, langsam. Probier es auch quer oder aufrecht – Signalo vergleicht, wie gut dein Handy in jeder Haltung empfängt.</string>
+    <string name="s3d_drag">Zum Drehen der Ansicht ziehen</string>
+    <string name="s3d_result">Quelle bei %1$d° (%2$s), %3$s · Sicherheit %4$d %%</string>
+    <string name="s3d_progress">%1$d von %2$d Richtungen gemessen – weiter rundherum zielen</string>
+    <string name="s3d_start">3D-Messung starten</string>
+    <string name="s3d_stop">Stopp</string>
+    <string name="hold_now">Haltung: %s</string>
+    <string name="hold_better">Halte das Handy %1$s: etwa %2$d dB stärker</string>
+    <string name="hold_best_now">Du hältst das Handy schon optimal</string>
 </resources>

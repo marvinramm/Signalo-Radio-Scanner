@@ -310,4 +310,21 @@
     <string name="onb_start">Iniziamo</string>
     <string name="onb_later">Puoi concedere i permessi mancanti più tardi; l’app mostra un avviso dove servono.</string>
     <string name="set_show_intro">Mostra introduzione</string>
+    <string name="hold_flat_portrait">in piano, verticale</string>
+    <string name="hold_flat_landscape">in piano, orizzontale</string>
+    <string name="hold_upright_portrait">dritto, verticale</string>
+    <string name="hold_upright_landscape">dritto, orizzontale</string>
+    <string name="el_above">%1$d° sopra di te</string>
+    <string name="el_below">%1$d° sotto di te</string>
+    <string name="el_level">più o meno alla tua altezza</string>
+    <string name="s3d_title">Misura 3D</string>
+    <string name="s3d_howto">Punta il bordo anteriore del telefono come una torcia: avanti, in alto, in basso e tutt’intorno, lentamente. Prova anche a tenerlo in orizzontale o dritto: Signalo confronta la ricezione del telefono in ogni posizione.</string>
+    <string name="s3d_drag">Trascina per ruotare la vista</string>
+    <string name="s3d_result">Sorgente a %1$d° (%2$s), %3$s · affidabilità %4$d %%</string>
+    <string name="s3d_progress">%1$d di %2$d direzioni misurate – continua a puntare intorno</string>
+    <string name="s3d_start">Avvia misura 3D</string>
+    <string name="s3d_stop">Ferma</string>
+    <string name="hold_now">Posizione: %s</string>
+    <string name="hold_better">Tieni il telefono %1$s: circa %2$d dB in più</string>
+    <string name="hold_best_now">Stai già tenendo il telefono nel modo migliore</string>
 </resources>

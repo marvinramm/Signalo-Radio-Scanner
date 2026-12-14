@@ -310,4 +310,21 @@
     <string name="onb_start">C’est parti</string>
     <string name="onb_later">Vous pourrez accorder les autorisations manquantes plus tard ; l’appli affiche un rappel là où elles sont nécessaires.</string>
     <string name="set_show_intro">Afficher l’introduction</string>
+    <string name="hold_flat_portrait">à plat, portrait</string>
+    <string name="hold_flat_landscape">à plat, paysage</string>
+    <string name="hold_upright_portrait">debout, portrait</string>
+    <string name="hold_upright_landscape">debout, paysage</string>
+    <string name="el_above">%1$d° au-dessus de vous</string>
+    <string name="el_below">%1$d° en dessous de vous</string>
+    <string name="el_level">à peu près à votre hauteur</string>
+    <string name="s3d_title">Mesure 3D</string>
+    <string name="s3d_howto">Pointez le bord avant du téléphone comme une lampe torche : devant, vers le haut, vers le bas et tout autour, lentement. Essayez aussi de le tenir en paysage ou debout – Signalo compare la réception de votre téléphone dans chaque position.</string>
+    <string name="s3d_drag">Faites glisser pour faire pivoter la vue</string>
+    <string name="s3d_result">Source à %1$d° (%2$s), %3$s · confiance %4$d %%</string>
+    <string name="s3d_progress">%1$d directions sur %2$d mesurées – continuez à viser tout autour</string>
+    <string name="s3d_start">Démarrer la mesure 3D</string>
+    <string name="s3d_stop">Arrêter</string>
+    <string name="hold_now">Position : %s</string>
+    <string name="hold_better">Tenez le téléphone %1$s : environ %2$d dB de plus</string>
+    <string name="hold_best_now">Vous tenez déjà le téléphone de la meilleure façon</string>
 </resources>

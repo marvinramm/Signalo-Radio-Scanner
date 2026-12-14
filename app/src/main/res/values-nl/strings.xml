@@ -310,4 +310,21 @@
     <string name="onb_start">Aan de slag</string>
     <string name="onb_later">Ontbrekende rechten kun je later toestaan; de app toont een melding waar ze nodig zijn.</string>
     <string name="set_show_intro">Introductie tonen</string>
+    <string name="hold_flat_portrait">plat, staand</string>
+    <string name="hold_flat_landscape">plat, liggend</string>
+    <string name="hold_upright_portrait">rechtop, staand</string>
+    <string name="hold_upright_landscape">rechtop, liggend</string>
+    <string name="el_above">%1$d° boven je</string>
+    <string name="el_below">%1$d° onder je</string>
+    <string name="el_level">ongeveer op jouw hoogte</string>
+    <string name="s3d_title">3D-meting</string>
+    <string name="s3d_howto">Richt de voorkant van de telefoon als een zaklamp: recht vooruit, omhoog, omlaag en rondom, langzaam. Probeer hem ook liggend of rechtop te houden – Signalo vergelijkt hoe goed je telefoon in elke houding ontvangt.</string>
+    <string name="s3d_drag">Sleep om de weergave te draaien</string>
+    <string name="s3d_result">Bron op %1$d° (%2$s), %3$s · betrouwbaarheid %4$d %%</string>
+    <string name="s3d_progress">%1$d van %2$d richtingen gemeten – blijf rondom richten</string>
+    <string name="s3d_start">3D-meting starten</string>
+    <string name="s3d_stop">Stoppen</string>
+    <string name="hold_now">Houding: %s</string>
+    <string name="hold_better">Houd de telefoon %1$s: ongeveer %2$d dB sterker</string>
+    <string name="hold_best_now">Je houdt de telefoon al op de beste manier</string>
 </resources>

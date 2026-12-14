@@ -37,21 +37,21 @@
 
 ## Screenshots
 
-| Locate | Facing the source | How to turn |
+| Locate | Facing the source | 3D measuring |
 |---|---|---|
-| <img src="docs/screenshots/locate-en.png" width="250" alt="Locate: big arrow to the source and the distance"> | <img src="docs/screenshots/locate-aligned.png" width="250" alt="The card turns green while the phone points at the source"> | <img src="docs/screenshots/locate-turning.png" width="250" alt="Illustration of how to hold the phone while turning"> |
+| <img src="docs/screenshots/locate-en.png" width="250" alt="Locate: big arrow to the source and the distance"> | <img src="docs/screenshots/locate-aligned.png" width="250" alt="The card turns green while the phone points at the source"> | <img src="docs/screenshots/locate-3d.png" width="250" alt="3D sphere of measured directions with the estimated source direction and hold advice"> |
 
-| Bluetooth | Wi-Fi | First start |
+| How to turn | Bluetooth | Wi-Fi |
 |---|---|---|
-| <img src="docs/screenshots/ble-en.png" width="250" alt="Bluetooth tab with an AirTag separated from its owner"> | <img src="docs/screenshots/wifi-en.png" width="250" alt="Wi-Fi tab with channel chart"> | <img src="docs/screenshots/onboarding-en.png" width="250" alt="Introduction with permissions and tips"> |
+| <img src="docs/screenshots/locate-turning.png" width="250" alt="Illustration of how to hold the phone while turning"> | <img src="docs/screenshots/ble-en.png" width="250" alt="Bluetooth tab with an AirTag separated from its owner"> | <img src="docs/screenshots/wifi-en.png" width="250" alt="Wi-Fi tab with channel chart"> |
 
-| Cellular | GNSS | Settings |
+| Cellular | GNSS | First start |
 |---|---|---|
-| <img src="docs/screenshots/cell-en.png" width="250" alt="Cellular tab"> | <img src="docs/screenshots/gnss-en.png" width="250" alt="GNSS sky view"> | <img src="docs/screenshots/settings-en.png" width="250" alt="Settings"> |
+| <img src="docs/screenshots/cell-en.png" width="250" alt="Cellular tab"> | <img src="docs/screenshots/gnss-en.png" width="250" alt="GNSS sky view"> | <img src="docs/screenshots/onboarding-en.png" width="250" alt="Introduction with permissions and tips"> |
 
-| Dark mode | AMOLED + Ocean theme | Sunset theme |
+| Settings | Dark mode | AMOLED + Ocean theme |
 |---|---|---|
-| <img src="docs/screenshots/locate-dark.png" width="250" alt="Locate in dark mode"> | <img src="docs/screenshots/ble-ocean-black.png" width="250" alt="Pure black with the Ocean colour theme"> | <img src="docs/screenshots/gnss-sunset.png" width="250" alt="Sunset colour theme with small corners"> |
+| <img src="docs/screenshots/settings-en.png" width="250" alt="Settings"> | <img src="docs/screenshots/locate-dark.png" width="250" alt="Locate in dark mode"> | <img src="docs/screenshots/ble-ocean-black.png" width="250" alt="Pure black with the Ocean colour theme"> |
 
 Screenshots in the other languages are in [docs/screenshots](docs/screenshots). They are rendered from sample data by `./gradlew testDebugUnitTest -Pscreenshots`.
 
@@ -68,6 +68,8 @@ Screenshots in the other languages are in [docs/screenshots](docs/screenshots). 
 - 🛰️ **GNSS**: all satellites of GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS and NavIC with signal strength, frequency band (L1/L5/E5…) and a sky view.
 - 🧭 **Precision-style locating**: a big arrow points to the source, the distance is shown in large type, and the screen turns green when you face the source and shows *Here* when you reach it. The direction is measured continuously while you move and turn, with an illustration of how to hold the phone.
 - 📳 **Haptic locating**: taps that speed up as you get closer, a firmer tap while you face the source and a rising confirmation when you arrive, so you can search without looking. Alternatively a smooth sine-wave vibration or Geiger counter pulses.
+- 🌐 **3D measuring**: aim the phone up, down and around; a rotatable sphere shows the signal per direction and estimates whether the source is above or below you.
+- 🤳 **Best way to hold your phone**: Signalo notices how you hold the phone (flat or upright, portrait or landscape), compares the signal in each hold and tells you, for example, *hold it flat in landscape: about 6 dB stronger*. The direction is correct in every hold.
 - 🧭 **Position estimate**: walk around a distant source and Signalo estimates where the transmitter is.
 - ⚡ **Faster Wi-Fi without developer options**: scans spaced evenly within Android's limit, results from other apps' scans picked up for free, the connected network measured every second and Wi-Fi RTT ranging several times per second while locating.
 - 👋 **Introduction on first start**: explains each permission and what else helps (location, Bluetooth, optional Wi-Fi scan throttling).
@@ -105,8 +107,9 @@ Greyed-out entries haven't been heard for a while. The share button exports the 
 
 1. **Follow the signal.** Open the source in **Locate** and walk around. The large number is the distance (or the signal strength when no distance is known); *warmer ↑* / *colder ↓* tells you whether it is improving. Keep your eyes free with **Vibration** and/or the **Geiger sound**: the closer you get, the faster the taps.
 2. **Find the direction.** Hold the phone flat in front of your chest, screen up, and turn slowly on the spot (about 20 s per turn); the screen shows an illustration of this. Your body blocks the signal from behind (5–15 dB at 2.4 GHz), so the direction with the strongest signal points to the source. The direction is measured all the time: old measurements fade out after about a minute, so the arrow follows you as you walk. When you face the source (±15°) the card turns **green** and the phone gives a **firmer tap**. **Measure again** starts a fresh turn.
-3. **Arrive.** Right at the source the card shows **Here** and the phone confirms with a rising triple tap.
-4. **Estimate the position.** For sources further away, tap **Start recording** and walk around the area (20 m or more, the more varied the better). Signalo combines your GPS positions with the signal strength, fits a radio propagation model and shows the estimated transmitter position with an uncertainty radius. **Open in maps** shows it in your maps app.
+3. **Go 3D and find the best hold.** Tap **Start 3D measuring** and aim the leading edge of the phone like a torch: ahead, up, down and around. The sphere fills with the signal per direction (drag to rotate it) and shows the estimated direction including *above/below you*. Try holding the phone sideways or upright too: phone antennas don't receive equally in all positions and your hand can cover them, so on many phones one hold is several dB better. Signalo compares the holds facing the same direction and tells you which one is best for your phone. It also corrects the direction finding for it, so switching holds doesn't distort the arrow.
+4. **Arrive.** Right at the source the card shows **Here** and the phone confirms with a rising triple tap.
+5. **Estimate the position.** For sources further away, tap **Start recording** and walk around the area (20 m or more, the more varied the better). Signalo combines your GPS positions with the signal strength, fits a radio propagation model and shows the estimated transmitter position with an uncertainty radius. **Open in maps** shows it in your maps app.
 
 **Unknown tracker following you?** The Bluetooth tab warns when a tracker that is separated from its owner is nearby. If the same one keeps showing up wherever you go, use Locate to find it, and check bags, jackets and the car. AirTags rotate their address about once a day, so a new address can be the same tag.
 
@@ -151,6 +154,9 @@ Open them with ⚙️ in the top right of any tab. Everything takes effect immed
 - **Bluetooth** runs an unfiltered low-latency scan (with extended advertising on supporting phones) and restarts it every 20 minutes, because Android stops unfiltered scans after 30. Advertising data is parsed byte by byte; Apple's Continuity messages, Eddystone frames and the Find My status byte are decoded from public research ([furiousMAC/continuity](https://github.com/furiousMAC/continuity), [OpenHaystack](https://github.com/seemoo-lab/openhaystack), [AirGuard](https://github.com/seemoo-lab/AirGuard)).
 - **Wi-Fi** reads the information elements of every beacon (Android 11+) and decodes RSN, WPA, WPS, BSS load, HT/VHT/HE/EHT capabilities and more. RTT uses Android's `WifiRttManager` and averages five rounds.
 - **Signal smoothing:** a one-dimensional Kalman filter per source removes the typical ±5 dB jitter without lagging much behind real changes.
+- **Orientation:** the facing direction is the horizontal part of (leading edge − screen normal), which stays correct whether the phone is flat, tilted or upright, in portrait or landscape (screen rotation, or gravity when the screen doesn't rotate). The classic compass azimuth breaks down when the phone is upright and is 90° off in landscape.
+- **3D measuring** collects the signal in 24 × 6 direction cells (azimuth × elevation), weighted by the area each cell covers on the sphere. Up/down is rougher than left/right: the body shadows only horizontally, for elevation only the phone's own antenna pattern helps.
+- **Hold comparison:** signals are kept per hold and per 30° facing sector; the gain between two holds is the mean difference over the sectors where both were measured, so where you happened to face doesn't fake a difference.
 - **Direction finding** collects the signal strength in 36 compass sectors while you turn. The bearing is the power-weighted circular mean of the sectors; the confidence combines the spread between the strongest and weakest direction, how much of the circle was covered and how concentrated the strong directions are. The compass refers to true north (magnetic declination is corrected once a GPS position is known).
 - **Position estimate:** below 15 m of walking, it is the power-weighted centroid of your positions. Beyond that, Signalo searches a grid around your path for the point where the log-distance model `RSSI = A − 10·n·log₁₀(d)` (with a fitted `A`) matches your measurements best, and derives the uncertainty from how flat the error surface is.
 
@@ -243,6 +249,9 @@ Requirements: JDK 17+, Android SDK with platform 36.
 | `scan/CellScanner.kt` | Cell info for GSM, UMTS, LTE and NR |
 | `scan/GnssScanner.kt` | Satellites and position |
 | `locator/Locator.kt` | Tracks one source: filter, sound, direction, position |
+| `locator/Compass.kt` | Phone orientation: facing direction for every hold, aim direction, hold detection |
+| `locator/Finder3D.kt` | 3D direction finding and hold comparison |
+| `ui/screens/Sphere3D.kt` | Rotatable 3D sphere view |
 | `locator/DirectionFinder.kt` | Body-shadow direction finding, continuous with fading old samples |
 | `ui/screens/PrecisionView.kt` | Large arrow/distance view and the holding illustration |
 | `ui/screens/OnboardingScreen.kt` | Introduction on first start |

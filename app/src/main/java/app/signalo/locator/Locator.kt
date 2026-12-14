@@ -64,6 +64,12 @@ data class LocatorState(
     val geoSamples: Int = 0,
     val geoEstimate: GeoEstimate? = null,
     val myLocation: GnssFix? = null,
+    // 3D
+    val pose: Pose? = null,
+    val scan3d: Boolean = false,
+    val sphere: List<Double?> = emptyList(),
+    val bearing3d: Bearing3D? = null,
+    val holdAdvice: HoldAdvice? = null,
 )
 
 /**
@@ -91,6 +97,8 @@ interface LocatorControls {
     fun setVibration(on: Boolean)
     fun setGeoRecording(on: Boolean)
     fun resetGeo()
+    /** 3D measuring: aim the leading edge of the phone up, down and around. */
+    fun setScan3d(on: Boolean) {}
 }
 
 /**
@@ -119,6 +127,8 @@ class Locator(
     private var wifiWasFast = false
     private val kalman = RssiKalman(q = 0.6, r = 5.0)
     private val finder = DirectionFinder()
+    private val finder3d = Finder3D()
+    private val holds = HoldStats()
     private val estimator = PositionEstimator()
     private var lastGeoAdd = 0L
     private var lastGeoCompute = 0L
@@ -205,6 +215,8 @@ class Locator(
         soundJob = null
         kalman.reset()
         finder.reset()
+        finder3d.reset()
+        holds.reset()
         estimator.reset()
         _state.value = LocatorState(target = t, compassAvailable = compass.available, vibration = t != null && Settings.current.vibrate)
         if (t == null) {
@@ -228,7 +240,7 @@ class Locator(
         compass.acquire()
         compassHeld = true
         sampleJob = scope.launch { src.samples.filter { it.key == t.key }.collect { onSample(it) } }
-        headingJob = scope.launch { compass.azimuth.collect { az -> _state.update { it.copy(heading = az) } } }
+        headingJob = scope.launch { compass.pose.collect { p -> _state.update { it.copy(heading = p?.screenDeg, pose = p) } } }
         restartFeedback()
     }
 
@@ -239,7 +251,14 @@ class Locator(
 
     override fun resetSweep() {
         finder.reset()
-        _state.update { it.copy(bins = finder.binMeans(), bearing = null) }
+        finder3d.reset()
+        holds.reset()
+        _state.update { it.copy(bins = finder.binMeans(), bearing = null, sphere = finder3d.means(), bearing3d = null, holdAdvice = null) }
+    }
+
+    override fun setScan3d(on: Boolean) {
+        if (on) finder3d.reset()
+        _state.update { it.copy(scan3d = on, sphere = finder3d.means(), bearing3d = if (on) null else it.bearing3d) }
     }
 
     override fun setSound(on: Boolean) {
@@ -416,7 +435,23 @@ class Locator(
         val st = _state.value
         val t = st.target ?: return
         // Direction finding runs all the time; a guided turn ("sweeping") only starts it from scratch.
-        st.heading?.let { finder.add(it.toDouble(), s.rssi.toDouble(), s.timeMs) }
+        // It uses the facing direction, which is right however the phone is held. Samples are corrected by the
+        // measured gain of the current hold, so switching between portrait and landscape doesn't distort it.
+        val pose = st.pose
+        var holdAdvice = st.holdAdvice
+        var sphere = st.sphere
+        var bearing3d = st.bearing3d
+        if (pose != null) {
+            holds.add(pose.hold, pose.facingDeg.toDouble(), s.rssi.toDouble(), s.timeMs)
+            holdAdvice = holds.advice(pose.hold)
+            val correction = holdAdvice?.offsets?.get(pose.hold) ?: 0.0
+            finder.add(pose.facingDeg.toDouble(), s.rssi - correction, s.timeMs)
+            if (st.scan3d) {
+                finder3d.add(pose.aimAzDeg.toDouble(), pose.aimElDeg.toDouble(), s.rssi - correction, s.timeMs)
+                sphere = finder3d.means()
+                bearing3d = finder3d.estimate()
+            }
+        }
         val bins = finder.binMeans()
         val bearing = finder.estimate()
         val sweepDone = st.sweeping && finder.coverageDeg >= 340
@@ -458,6 +493,9 @@ class Locator(
                 bins = bins,
                 bearing = bearing,
                 sweeping = it.sweeping && !sweepDone,
+                sphere = sphere,
+                bearing3d = bearing3d,
+                holdAdvice = holdAdvice,
                 geoSamples = geoCount,
             )
         }

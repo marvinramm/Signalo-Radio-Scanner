@@ -4,6 +4,15 @@ All notable changes to Signalo are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+- **3D measuring:** aim the phone up, down and around; a rotatable sphere shows the signal per direction and the estimated direction including whether the source is above or below you.
+- **Best hold:** Signalo detects whether the phone is held flat or upright, in portrait or landscape, compares the signal of each hold facing the same direction and recommends the best one for your phone (e.g. *flat, landscape: about 6 dB stronger*). Direction finding is corrected for the difference.
+
+### Fixed
+- The direction was 90° off when the phone was held in landscape, and the compass became unstable with the phone held upright. The facing direction is now correct in every hold.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
@@ -52,6 +61,7 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.2.0...HEAD
+[1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

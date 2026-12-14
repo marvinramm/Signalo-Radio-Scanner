@@ -312,4 +312,21 @@
     <string name="onb_start">Let’s go</string>
     <string name="onb_later">You can allow missing permissions later; the app shows a hint where they are needed.</string>
     <string name="set_show_intro">Show introduction</string>
+    <string name="hold_flat_portrait">flat, portrait</string>
+    <string name="hold_flat_landscape">flat, landscape</string>
+    <string name="hold_upright_portrait">upright, portrait</string>
+    <string name="hold_upright_landscape">upright, landscape</string>
+    <string name="el_above">%1$d° above you</string>
+    <string name="el_below">%1$d° below you</string>
+    <string name="el_level">about level with you</string>
+    <string name="s3d_title">3D measuring</string>
+    <string name="s3d_howto">Aim the leading edge of the phone like a torch: straight ahead, up, down and all around, slowly. Also try holding it sideways or upright – Signalo compares how well your phone receives in each hold.</string>
+    <string name="s3d_drag">Drag to rotate the view</string>
+    <string name="s3d_result">Source at %1$d° (%2$s), %3$s · confidence %4$d %%</string>
+    <string name="s3d_progress">%1$d of %2$d directions measured – keep aiming around</string>
+    <string name="s3d_start">Start 3D measuring</string>
+    <string name="s3d_stop">Stop</string>
+    <string name="hold_now">Holding: %s</string>
+    <string name="hold_better">Hold the phone %1$s: about %2$d dB stronger</string>
+    <string name="hold_best_now">You are already holding the phone the best way</string>
 </resources>

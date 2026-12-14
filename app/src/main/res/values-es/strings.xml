@@ -310,4 +310,21 @@
     <string name="onb_start">Empezar</string>
     <string name="onb_later">Puedes conceder los permisos que faltan más tarde; la app muestra un aviso donde hacen falta.</string>
     <string name="set_show_intro">Mostrar introducción</string>
+    <string name="hold_flat_portrait">en horizontal, vertical</string>
+    <string name="hold_flat_landscape">en horizontal, apaisado</string>
+    <string name="hold_upright_portrait">de pie, vertical</string>
+    <string name="hold_upright_landscape">de pie, apaisado</string>
+    <string name="el_above">%1$d° por encima de ti</string>
+    <string name="el_below">%1$d° por debajo de ti</string>
+    <string name="el_level">más o menos a tu altura</string>
+    <string name="s3d_title">Medición 3D</string>
+    <string name="s3d_howto">Apunta con el borde delantero del móvil como con una linterna: al frente, hacia arriba, hacia abajo y alrededor, despacio. Prueba también a sostenerlo apaisado o de pie: Signalo compara cómo recibe tu móvil en cada posición.</string>
+    <string name="s3d_drag">Arrastra para girar la vista</string>
+    <string name="s3d_result">Fuente a %1$d° (%2$s), %3$s · confianza %4$d %%</string>
+    <string name="s3d_progress">%1$d de %2$d direcciones medidas – sigue apuntando alrededor</string>
+    <string name="s3d_start">Iniciar medición 3D</string>
+    <string name="s3d_stop">Detener</string>
+    <string name="hold_now">Posición: %s</string>
+    <string name="hold_better">Sostén el móvil %1$s: unos %2$d dB más fuerte</string>
+    <string name="hold_best_now">Ya sostienes el móvil de la mejor manera</string>
 </resources>

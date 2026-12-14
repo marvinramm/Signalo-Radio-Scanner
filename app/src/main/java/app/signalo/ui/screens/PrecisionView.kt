@@ -106,6 +106,15 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean) {
                 ).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodyMedium, color = sub,
             )
+            s.bearing3d?.takeIf { it.confidence >= 0.2 && abs(it.elevationDeg) > 20 }?.let {
+                Text(elevationText(it.elevationDeg), style = MaterialTheme.typography.titleSmall, color = fg)
+            }
+            s.holdAdvice?.takeIf { it.worthIt() }?.let {
+                Text(
+                    stringResource(R.string.hold_better, holdName(it.best), it.gainDb.roundToInt()),
+                    style = MaterialTheme.typography.titleSmall, color = fg, textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
