@@ -119,9 +119,11 @@ class CellScanner(context: Context, private val scope: CoroutineScope) : RefCoun
 
     private fun Long.av(): Long? = takeIf { it != Long.MAX_VALUE && it != Long.MIN_VALUE }
 
+    /** Records the level for the list's sparkline and hands it to the locator as a sample. */
     private fun history(key: String, dbm: Int?): List<Int> {
         val h = histories.getOrPut(key) { ArrayDeque() }
         if (dbm != null) {
+            _samples.tryEmit(Sample(key, dbm, System.currentTimeMillis()))
             h.addLast(dbm)
             while (h.size > 60) h.removeFirst()
         }

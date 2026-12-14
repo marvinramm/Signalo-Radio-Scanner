@@ -22,27 +22,34 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each rel
 
 Android only installs an update if it is signed with the **same key** as the installed version.
 
-**Default:** All builds (debug, release, local and on GitHub Actions) are signed with the project key `signing/signalo-shared.keystore`. This way every build can be installed as an update of every other build.
+| Build | Key |
+|---|---|
+| Official releases (release workflow in this repository) | private release key from the repository secrets. The workflow **fails** if the secrets are missing, so no release is ever signed with the public key. |
+| Local builds on the maintainer's machine | the same private key, read from `~/.signalo/signing.properties` (never committed) |
+| Everyone else (forks, CI builds, development) | the public development key `signing/signalo-shared.keystore` (password `android`) |
 
-> ⚠️ This key is stored in the repository with the default password `android`. Anyone with access to the repository can sign an APK that Android accepts as an update of Signalo. For personal use that's fine. If you distribute the app more widely, switch to your own key.
+The development key is public on purpose, like Android's debug key: builds signed with it can't replace the official app.
 
-### Using your own key (optional)
-
-```bash
-keytool -genkeypair -v -keystore signalo-release.jks -alias signalo \
-        -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 signalo-release.jks   # copy the output
-```
-
-Create these repository secrets under *GitHub → Settings → Secrets and variables → Actions*:
+### Repository secrets
 
 | Secret | Value |
 |---|---|
-| `SIGNALO_KEYSTORE_BASE64` | Base64 output from above |
-| `SIGNALO_KEYSTORE_PASSWORD` | Keystore password |
+| `SIGNALO_KEYSTORE_BASE64` | the keystore, Base64-encoded (`base64 -w0 signalo-release.jks`) |
+| `SIGNALO_KEYSTORE_PASSWORD` | keystore password |
 | `SIGNALO_KEY_ALIAS` | `signalo` |
-| `SIGNALO_KEY_PASSWORD` | Key password |
+| `SIGNALO_KEY_PASSWORD` | key password |
 
-From then on the release workflow signs with your key. **Important:** switching keys requires uninstalling the old app once. Keep the `.jks` file and passwords safe. Without them, no further updates are possible.
+Keep the `.jks` file and its passwords safe, e.g. in a password manager. **Without them, no further updates of the installed app are possible.**
 
-To sign locally with the same key, set the environment variables `SIGNALO_KEYSTORE_FILE`, `SIGNALO_KEYSTORE_PASSWORD`, `SIGNALO_KEY_ALIAS` and `SIGNALO_KEY_PASSWORD`.
+### Local signing
+
+`~/.signalo/signing.properties`:
+
+```properties
+storeFile=signalo-release.jks
+storePassword=…
+keyAlias=signalo
+keyPassword=…
+```
+
+`storeFile` is relative to that folder. Alternatively set the environment variables `SIGNALO_KEYSTORE_FILE`, `SIGNALO_KEYSTORE_PASSWORD`, `SIGNALO_KEY_ALIAS` and `SIGNALO_KEY_PASSWORD`, which take precedence.

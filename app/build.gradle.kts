@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,26 +15,36 @@ android {
         applicationId = "app.signalo"
         minSdk = 26 // Android 8
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     androidResources {
         // Only ship the app's own languages (drops unused library translations).
-        localeFilters += listOf("en", "de")
+        localeFilters += listOf("en", "de", "fr", "es", "it", "nl")
         generateLocaleConfig = true // per-app language on Android 13+
     }
 
     signingConfigs {
-        // Own release key if the environment variables are set (e.g. from GitHub secrets),
-        // otherwise the shared project key from signing/, so every build can update every other build.
+        // Signing key, first match wins:
+        //  1. SIGNALO_KEYSTORE_FILE & co. environment variables (GitHub Actions, from the repository secrets)
+        //  2. ~/.signalo/signing.properties (the maintainer's machine, never committed)
+        //  3. the shared project key from signing/ (forks and development builds)
+        // Official releases are signed with the private key, so builds with the shared key can't replace them.
         create("sig") {
             val ks = System.getenv("SIGNALO_KEYSTORE_FILE")
+            val local = File(System.getProperty("user.home"), ".signalo/signing.properties")
             if (!ks.isNullOrBlank()) {
                 storeFile = file(ks)
                 storePassword = System.getenv("SIGNALO_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("SIGNALO_KEY_ALIAS")
                 keyPassword = System.getenv("SIGNALO_KEY_PASSWORD")
+            } else if (local.isFile) {
+                val p = Properties().apply { local.inputStream().use { load(it) } }
+                storeFile = File(local.parentFile, p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
             } else {
                 storeFile = rootProject.file("signing/signalo-shared.keystore")
                 storePassword = "android"

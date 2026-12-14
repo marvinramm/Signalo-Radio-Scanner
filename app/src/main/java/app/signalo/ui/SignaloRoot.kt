@@ -1,5 +1,8 @@
 package app.signalo.ui
 
+import app.signalo.ui.screens.OnboardingState
+import app.signalo.ui.screens.OnboardingContent
+import app.signalo.ui.screens.OnboardingActions
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -96,8 +99,10 @@ fun SignaloRoot(container: AppContainer) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         missing = Perms.missing(context)
     }
-    LaunchedEffect(Unit) {
-        if (missing.isNotEmpty() && !asked) {
+    val onboardingDone by AppPrefs.onboardingDone.collectAsStateWithLifecycle()
+    LaunchedEffect(onboardingDone) {
+        // The introduction asks for the permissions itself; without it (it was completed earlier) ask once directly.
+        if (onboardingDone && missing.isNotEmpty() && !asked) {
             asked = true
             launcher.launch(missing.toTypedArray())
         }
@@ -112,6 +117,43 @@ fun SignaloRoot(container: AppContainer) {
     val onLocate: (LocatorTarget) -> Unit = {
         container.locator.setTarget(it)
         tab = Tab.LOCATE
+    }
+
+    if (!onboardingDone) {
+        Scaffold { padding ->
+            Box(Modifier.padding(padding)) {
+                OnboardingContent(
+                    OnboardingState(missing, locationOn, btOn, container.wifi.scanThrottleEnabled, container.wifi.rttSupported),
+                    OnboardingActions(
+                        allow = {
+                            if (asked && missing.isNotEmpty()) {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                                )
+                            } else {
+                                asked = true
+                                launcher.launch(missing.toTypedArray())
+                            }
+                        },
+                        openLocation = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+                        openBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+                        openDeveloperOptions = {
+                            try {
+                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                // Developer options are not unlocked yet: open "About phone", where they are unlocked.
+                                context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                            }
+                        },
+                        done = {
+                            AppPrefs.setOnboardingDone(true)
+                            showSettings = false
+                        },
+                    ),
+                )
+            }
+        }
+        return
     }
 
     BackHandler(showSettings) { showSettings = false }

@@ -1,6 +1,9 @@
 Required Notice: Copyright (c) 2026 marvinramm (https://github.com/marvinramm/Signalo-Radio-Scanner)
 
-Commercial use requires a separate agreement with the licensor. See COMMERCIAL.md.
+Attribution: if you share Signalo or a modified version, keep this notice and name the original
+project ("Signalo by marvinramm") with a link to https://github.com/marvinramm/Signalo-Radio-Scanner.
+
+Commercial use is not permitted. See COMMERCIAL.md.
 
 ---
 

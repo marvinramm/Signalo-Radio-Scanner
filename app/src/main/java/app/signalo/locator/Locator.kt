@@ -1,5 +1,9 @@
 package app.signalo.locator
 
+import app.signalo.settings.VibrationStrength
+import kotlin.math.cos
+import kotlin.math.PI
+import app.signalo.settings.VibrationStyle
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -61,6 +65,22 @@ data class LocatorState(
     val geoEstimate: GeoEstimate? = null,
     val myLocation: GnssFix? = null,
 )
+
+/**
+ * Signal strength mapped to 0..1 for sound, vibration and the proximity label.
+ * Cellular levels (RSRP) are about 30 dB lower than Bluetooth/Wi-Fi at a comparable "closeness".
+ */
+fun signalLevel(dbm: Double, kind: SourceKind?): Double {
+    val v = if (kind == SourceKind.CELL) dbm + 30 else dbm
+    return ((v + 100) / 65).coerceIn(0.0, 1.0)
+}
+
+/** Right at the source: very strong signal, or under half a metre by RTT / path loss estimate. */
+fun isHere(st: LocatorState): Boolean {
+    val sm = st.smoothed ?: return false
+    val kind = st.target?.kind
+    return signalLevel(sm, kind) >= 0.9 || (kind != SourceKind.CELL && (st.distanceM ?: 99.0) < 0.5)
+}
 
 /** What the locate screen can do with the locator. */
 interface LocatorControls {
@@ -139,6 +159,24 @@ class Locator(
         if (vibration) vibrate(VibrationEffect.createOneShot((15 + 30 * f).toLong(), amp(0.25 + 0.75 * f)))
     }
 
+    /**
+     * Continuous vibration whose strength follows a sine wave: it swells and fades once per period.
+     * The closer the source ([f] → 1), the shorter the period and the stronger the peak.
+     */
+    private fun sineWave(f: Double) {
+        val periodMs = (1400 - 1150 * f).toLong()
+        val steps = 16
+        val peak = 0.3 + 0.7 * f
+        val timings = LongArray(steps) { periodMs / steps }
+        val amps = IntArray(steps) { i ->
+            val x = 0.5 - 0.5 * cos(2 * PI * i / steps) // 0 → 1 → 0
+            if (x < 0.04) 0 else amp(peak * x)
+        }
+        vibrate(VibrationEffect.createWaveform(timings, amps, 0))
+    }
+
+    private val canWave: Boolean get() = vibrator?.hasAmplitudeControl() == true
+
     /** Two strong pulses: the best signal so far was just exceeded. */
     private fun peakPulse() = vibrate(
         VibrationEffect.createWaveform(longArrayOf(0, 45, 70, 45), intArrayOf(0, amp(1.0), 0, amp(1.0)), -1),
@@ -158,7 +196,10 @@ class Locator(
             compass.release()
             compassHeld = false
         }
-        if (_state.value.target?.kind == SourceKind.WIFI) wifi.setFast(wifiWasFast)
+        if (_state.value.target?.kind == SourceKind.WIFI) {
+            wifi.setFast(wifiWasFast)
+            wifi.stopTracking()
+        }
         setGeoRecording(false)
         soundJob?.cancel()
         soundJob = null
@@ -182,6 +223,7 @@ class Locator(
             // Wi-Fi needs frequent scans for live tracking (only effective with scan throttling turned off).
             wifiWasFast = wifi.fastMode.value
             wifi.setFast(true)
+            wifi.startTracking(t.key.removePrefix("wifi:"))
         }
         compass.acquire()
         compassHeld = true
@@ -210,11 +252,52 @@ class Locator(
         restartFeedback()
     }
 
-    /** Geiger counter loop for sound and/or vibration: the stronger the signal, the faster the clicks. */
+    /** The phone points at the measured direction of the source (±15°). */
+    private fun aligned(st: LocatorState): Boolean {
+        val b = st.bearing ?: return false
+        val h = st.heading ?: return false
+        return b.confidence >= 0.15 && abs(RadioMath.norm180(b.bearingDeg - h)) < 15
+    }
+
+    /** One precision tap: a light tick, a firm click while facing the source, a heavy click right at it. */
+    private fun precisionTap(aligned: Boolean, here: Boolean) {
+        val strong = Settings.current.vibrationStrength != VibrationStrength.LOW
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val effect = when {
+                here -> VibrationEffect.EFFECT_HEAVY_CLICK
+                aligned -> if (strong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_CLICK
+                else -> if (strong) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK
+            }
+            vibrate(VibrationEffect.createPredefined(effect))
+        } else {
+            vibrate(VibrationEffect.createOneShot(if (aligned || here) 30 else 12, amp(if (aligned || here) 1.0 else 0.6)))
+        }
+    }
+
+    /** Arrived: a rising double confirmation. */
+    private fun successPattern() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vibrator?.areAllPrimitivesSupported(
+                VibrationEffect.Composition.PRIMITIVE_CLICK, VibrationEffect.Composition.PRIMITIVE_THUD,
+            ) == true
+        ) {
+            vibrate(
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.6f)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.8f, 90)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1f, 110)
+                    .compose(),
+            )
+        } else {
+            vibrate(VibrationEffect.createWaveform(longArrayOf(0, 25, 90, 25, 110, 70), intArrayOf(0, amp(0.6), 0, amp(0.8), 0, amp(1.0)), -1))
+        }
+    }
+
+    /** Feedback loop for sound and/or vibration: the stronger the signal, the faster the taps or waves. */
     private fun restartFeedback() {
         soundJob?.cancel()
         soundJob = null
         val st0 = _state.value
+        vibrator?.cancel()
         if (!st0.sound) {
             tone?.release()
             tone = null
@@ -225,40 +308,75 @@ class Locator(
             var lastPeak = _state.value.peak
             var lastPeakPulse = 0L
             var lastAim = 0L
+            var waveF = -1.0
+            var arrived = false
             while (isActive) {
                 val st = _state.value
                 val sm = st.smoothed
                 val now = System.currentTimeMillis()
                 val fresh = now - st.lastSampleMs < 4_000
                 if (!fresh || sm == null) {
+                    if (waveF >= 0) {
+                        vibrator?.cancel()
+                        waveF = -1.0
+                    }
                     delay(400)
                     continue
                 }
                 val s = Settings.current
+                val f = signalLevel(sm, st.target?.kind)
+                val isAligned = aligned(st)
+                val here = isHere(st)
+                val style = s.vibrationStyle.let { if (it == VibrationStyle.WAVE && !canWave) VibrationStyle.PRECISION else it }
+
+                if (here && !arrived) {
+                    arrived = true
+                    if (st.vibration) successPattern()
+                    waveF = -1.0
+                    delay(700)
+                    continue
+                }
+                if (!here && f < 0.8) arrived = false
+
                 val peak = st.peak
                 if (st.vibration && s.vibratePeak && peak != null && lastPeak != null && peak > lastPeak + 0.5 &&
-                    now - lastPeakPulse > 1_500
+                    now - lastPeakPulse > 1_500 && style != VibrationStyle.PRECISION
                 ) {
                     peakPulse()
                     lastPeakPulse = now
                     lastPeak = peak
+                    waveF = -1.0
                     delay(250)
                     continue
                 }
                 if (peak != null && (lastPeak == null || peak > lastPeak)) lastPeak = peak
-                val b = st.bearing
-                val h = st.heading
-                if (st.vibration && s.vibrateAim && !st.sweeping && b != null && h != null &&
-                    abs(RadioMath.norm180(b.bearingDeg - h)) < 15 && now - lastAim > 1_200
-                ) {
+
+                if (style == VibrationStyle.PRECISION) {
+                    if (st.vibration) precisionTap(isAligned && s.vibrateAim, here)
+                    if (st.sound) click(f, sound = true, vibration = false)
+                    delay((1100 - 1000 * f).toLong().coerceAtLeast(90))
+                    continue
+                }
+
+                if (st.vibration && s.vibrateAim && isAligned && !st.sweeping && now - lastAim > 1_200) {
                     aimTicks()
                     lastAim = now
+                    waveF = -1.0
                     delay(250)
                     continue
                 }
-                val f = ((sm + 100) / 65).coerceIn(0.0, 1.0)
-                click(f, st.sound, st.vibration)
-                delay((1200 - 1110 * f).toLong())
+                val wave = st.vibration && style == VibrationStyle.WAVE
+                if (wave && (waveF < 0 || abs(f - waveF) > 0.04)) {
+                    sineWave(f)
+                    waveF = f
+                }
+                val pulses = st.vibration && !wave
+                if (st.sound || pulses) {
+                    click(f, st.sound, pulses)
+                    delay((1200 - 1110 * f).toLong())
+                } else {
+                    delay(300)
+                }
             }
         }
     }
@@ -297,11 +415,19 @@ class Locator(
         val sm = kalman.update(s.rssi.toDouble())
         val st = _state.value
         val t = st.target ?: return
-        if (st.sweeping) st.heading?.let { finder.add(it.toDouble(), s.rssi.toDouble()) }
+        // Direction finding runs all the time; a guided turn ("sweeping") only starts it from scratch.
+        st.heading?.let { finder.add(it.toDouble(), s.rssi.toDouble(), s.timeMs) }
+        val bins = finder.binMeans()
+        val bearing = finder.estimate()
+        val sweepDone = st.sweeping && finder.coverageDeg >= 340
         val dist = when (t.kind) {
-            SourceKind.BLE -> RadioMath.bleDistance(sm, t.measuredPower ?: -59)
-            SourceKind.WIFI -> t.freqMhz?.let { RadioMath.wifiDistance(sm, it) }
-            SourceKind.CELL -> null
+            SourceKind.BLE -> RadioMath.bleDistance(sm, t.measuredPower ?: Settings.current.bleRefPower)
+            SourceKind.WIFI -> wifi.trackedRtt.value
+                ?.takeIf { it.first.equals(t.key.removePrefix("wifi:"), ignoreCase = true) && System.currentTimeMillis() - it.third < 5_000 }
+                ?.second
+                ?: t.freqMhz?.let { RadioMath.wifiDistance(sm, it) }
+            // Only the timing advance gives a usable distance for a cell; a path loss guess would be off by kilometres.
+            SourceKind.CELL -> cell.cells.value.firstOrNull { it.key == t.key }?.distanceM
         }
         var geoCount = st.geoSamples
         if (st.geoRecording) {
@@ -329,8 +455,9 @@ class Locator(
                 sampleCount = it.sampleCount + 1,
                 history = (it.history + sm).takeLast(150),
                 distanceM = dist,
-                bins = if (it.sweeping) finder.binMeans() else it.bins,
-                bearing = if (it.sweeping) finder.estimate() ?: it.bearing else it.bearing,
+                bins = bins,
+                bearing = bearing,
+                sweeping = it.sweeping && !sweepDone,
                 geoSamples = geoCount,
             )
         }

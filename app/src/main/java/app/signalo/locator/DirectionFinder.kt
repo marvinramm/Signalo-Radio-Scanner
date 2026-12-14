@@ -21,31 +21,47 @@ class Bearing(
  * Body-shadow direction finding: the user turns slowly around their own axis holding the phone in front of the body.
  * The body blocks the signal from behind (≈ 5–15 dB at 2.4 GHz), so the strongest direction points to the source.
  * Samples are collected in [binCount] heading sectors; the bearing is the power-weighted circular mean.
+ *
+ * It runs continuously: older samples fade out with a half-life of [halfLifeMs], so the direction follows
+ * the user as they walk, and a fresh turn on the spot quickly replaces an outdated estimate.
  */
-class DirectionFinder(val binCount: Int = 36) {
+class DirectionFinder(val binCount: Int = 36, private val halfLifeMs: Double = 45_000.0) {
     private val sums = DoubleArray(binCount)
-    private val counts = IntArray(binCount)
+    private val weights = DoubleArray(binCount)
     private val sectorDeg = 360.0 / binCount
+    private var lastMs = 0L
 
     @Synchronized
-    fun add(headingDeg: Double, rssi: Double) {
+    fun add(headingDeg: Double, rssi: Double, nowMs: Long = System.currentTimeMillis()) {
+        if (lastMs > 0 && nowMs > lastMs) {
+            val f = 0.5.pow((nowMs - lastMs) / halfLifeMs)
+            for (i in 0 until binCount) {
+                sums[i] *= f
+                weights[i] *= f
+            }
+        }
+        lastMs = nowMs
         val b = bin(headingDeg)
         sums[b] += rssi
-        counts[b]++
+        weights[b] += 1.0
     }
 
     @Synchronized
     fun reset() {
         sums.fill(0.0)
-        counts.fill(0)
+        weights.fill(0.0)
+        lastMs = 0L
     }
+
+    /** A sector counts as measured while it still has a meaningful (not yet faded) weight. */
+    private fun filled(i: Int) = weights[i] > 0.15
 
     fun bin(headingDeg: Double): Int = (RadioMath.norm360(headingDeg) / sectorDeg).toInt().coerceIn(0, binCount - 1)
 
     @Synchronized
-    fun binMeans(): List<Double?> = (0 until binCount).map { if (counts[it] > 0) sums[it] / counts[it] else null }
+    fun binMeans(): List<Double?> = (0 until binCount).map { if (filled(it)) sums[it] / weights[it] else null }
 
-    val coverageDeg: Double @Synchronized get() = counts.count { it > 0 } * sectorDeg
+    val coverageDeg: Double @Synchronized get() = (0 until binCount).count { filled(it) } * sectorDeg
 
     /** Returns null until at least a third of the circle has been covered. */
     fun estimate(): Bearing? {

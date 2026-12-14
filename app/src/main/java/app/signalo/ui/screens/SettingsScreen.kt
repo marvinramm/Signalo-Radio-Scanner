@@ -1,5 +1,7 @@
 package app.signalo.ui.screens
 
+import app.signalo.settings.Settings
+import app.signalo.settings.VibrationStyle
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -180,6 +182,11 @@ fun SettingsScreen(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> U
                 ) { v -> set { it.copy(geigerVolume = v.roundToInt()) } }
                 Divider()
                 Toggle(stringResource(R.string.set_vibrate), stringResource(R.string.set_vibrate_hint), s.vibrate) { v -> set { it.copy(vibrate = v) } }
+                Label(stringResource(R.string.set_vib_style), stringResource(R.string.set_vib_style_hint))
+                Segmented(
+                    VibrationStyle.entries, s.vibrationStyle, { set { st -> st.copy(vibrationStyle = it) } },
+                    listOf(R.string.set_vib_precision, R.string.set_vib_wave, R.string.set_vib_pulses),
+                )
                 Label(stringResource(R.string.set_vib_strength))
                 Segmented(
                     VibrationStrength.entries, s.vibrationStrength, { set { st -> st.copy(vibrationStrength = it) } },
@@ -217,6 +224,7 @@ fun SettingsScreen(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> U
             Group(Icons.Outlined.Info, stringResource(R.string.set_group_about)) {
                 Text("Signalo ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.set_about_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { Settings.setOnboardingDone(false) }) { Text(stringResource(R.string.set_show_intro)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { open(context, REPO_URL) }) { Text(stringResource(R.string.set_source)) }
                     TextButton(onClick = { open(context, "$REPO_URL/blob/main/LICENSE.md") }) { Text(stringResource(R.string.set_license)) }

@@ -27,18 +27,23 @@
 - [How it works](#how-it-works)
 - [Permissions & privacy](#permissions--privacy)
 - [Limitations](#limitations)
+- [Why isn't it as precise as an iPhone?](#why-isnt-it-as-precise-as-an-iphone)
 - [Troubleshooting](#troubleshooting)
 - [Languages](#languages)
 - [Development](#development)
 - [License](#license)
 
-> 🌍 The app is available in **English and German** and follows your system language. See [Languages](#languages).
+> 🌍 The app is available in **English, German, French, Spanish, Italian and Dutch** and follows your system language. See [Languages](#languages).
 
 ## Screenshots
 
-| Bluetooth | Wi-Fi | Locate |
+| Locate | Facing the source | How to turn |
 |---|---|---|
-| <img src="docs/screenshots/ble-en.png" width="250" alt="Bluetooth tab with an AirTag separated from its owner"> | <img src="docs/screenshots/wifi-en.png" width="250" alt="Wi-Fi tab with channel chart"> | <img src="docs/screenshots/locate-en.png" width="250" alt="Locate with direction dial"> |
+| <img src="docs/screenshots/locate-en.png" width="250" alt="Locate: big arrow to the source and the distance"> | <img src="docs/screenshots/locate-aligned.png" width="250" alt="The card turns green while the phone points at the source"> | <img src="docs/screenshots/locate-turning.png" width="250" alt="Illustration of how to hold the phone while turning"> |
+
+| Bluetooth | Wi-Fi | First start |
+|---|---|---|
+| <img src="docs/screenshots/ble-en.png" width="250" alt="Bluetooth tab with an AirTag separated from its owner"> | <img src="docs/screenshots/wifi-en.png" width="250" alt="Wi-Fi tab with channel chart"> | <img src="docs/screenshots/onboarding-en.png" width="250" alt="Introduction with permissions and tips"> |
 
 | Cellular | GNSS | Settings |
 |---|---|---|
@@ -48,7 +53,7 @@
 |---|---|---|
 | <img src="docs/screenshots/locate-dark.png" width="250" alt="Locate in dark mode"> | <img src="docs/screenshots/ble-ocean-black.png" width="250" alt="Pure black with the Ocean colour theme"> | <img src="docs/screenshots/gnss-sunset.png" width="250" alt="Sunset colour theme with small corners"> |
 
-Screenshots in German are in [docs/screenshots](docs/screenshots). They are rendered from sample data by `./gradlew testDebugUnitTest -Pscreenshots`.
+Screenshots in the other languages are in [docs/screenshots](docs/screenshots). They are rendered from sample data by `./gradlew testDebugUnitTest -Pscreenshots`.
 
 ## Features
 
@@ -61,8 +66,11 @@ Screenshots in German are in [docs/screenshots](docs/screenshots). They are rend
 - 📏 **Wi-Fi RTT**: distance to access points that support 802.11mc, accurate to about 1–2 m.
 - 🗼 **Cell towers**: serving and neighbour cells for 2G, 3G, 4G and 5G (also 5G NSA) with cell ID, eNodeB and sector, PCI, TAC, band and frequency, RSRP/RSRQ/SINR and the distance from the timing advance.
 - 🛰️ **GNSS**: all satellites of GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS and NavIC with signal strength, frequency band (L1/L5/E5…) and a sky view.
-- 🧭 **Locate**: follow any Bluetooth device, access point or cell with a filtered signal, *warmer/colder* hints and a Geiger counter sound, find its **direction** by turning around once, and estimate its **position** by walking around it.
-- 📳 **Haptic locating**: the phone vibrates faster and stronger as the signal improves, double-pulses on a new best signal and ticks when it points at the source, so you can search with the phone in your pocket.
+- 🧭 **Precision-style locating**: a big arrow points to the source, the distance is shown in large type, and the screen turns green when you face the source and shows *Here* when you reach it. The direction is measured continuously while you move and turn, with an illustration of how to hold the phone.
+- 📳 **Haptic locating**: taps that speed up as you get closer, a firmer tap while you face the source and a rising confirmation when you arrive, so you can search without looking. Alternatively a smooth sine-wave vibration or Geiger counter pulses.
+- 🧭 **Position estimate**: walk around a distant source and Signalo estimates where the transmitter is.
+- ⚡ **Faster Wi-Fi without developer options**: scans spaced evenly within Android's limit, results from other apps' scans picked up for free, the connected network measured every second and Wi-Fi RTT ranging several times per second while locating.
+- 👋 **Introduction on first start**: explains each permission and what else helps (location, Bluetooth, optional Wi-Fi scan throttling).
 - 🎨 **Make it yours**: six colour themes or your wallpaper colours (Material You), light/dark/system, pure black for OLED, adjustable corner rounding and text size.
 - ⚙️ **Lots of settings**: scan mode, signal filters, distance model, smoothing, Geiger volume, vibration, units, start screen, CSV format and more.
 - 📤 **CSV export** of Bluetooth and Wi-Fi scans, ready for Excel or LibreOffice.
@@ -72,8 +80,10 @@ Screenshots in German are in [docs/screenshots](docs/screenshots). They are rend
 
 1. Download `Signalo-x.y.z.apk` from [**Releases**](../../releases/latest) to your phone.
 2. Open it and allow installing from this source when Android asks.
-3. On first start, allow **Location** and **Nearby devices**. Android only hands out Bluetooth, Wi-Fi and cell data to apps with these permissions.
+3. On first start, the introduction explains the permissions. Allow **Location** and **Nearby devices**: Android only hands out Bluetooth, Wi-Fi and cell data to apps with these permissions.
 4. To update, install the new version over the old one.
+
+> **Updating from 1.0.0:** from 1.1.0 on, releases are signed with a new private key. Uninstall 1.0.0 once, then install the new version. Later updates install over it as usual.
 
 Requires **Android 8** or newer. Wi-Fi details from information elements need Android 11+, RTT needs Android 9+ and a supporting phone.
 
@@ -93,9 +103,10 @@ Greyed-out entries haven't been heard for a while. The share button exports the 
 
 ## Finding a signal source
 
-1. **Follow the signal.** Open the source in **Locate** and walk around. The big number is the filtered signal strength; *warmer ↑* / *colder ↓* tells you whether it is improving. Keep your eyes free with **Vibration** and/or the **Geiger sound**: the closer you get, the faster and stronger the pulses. A **double pulse** means you just beat the best signal so far, so keep going that way.
-2. **Find the direction.** Hold the phone flat in front of your chest, tap **Start turning** and turn slowly around once (about 20 s). Your body blocks the signal from behind (5–15 dB at 2.4 GHz), so the direction with the strongest signal points to the source. The dial shows the measured strength per direction and an arrow to the source; the text tells you how far to turn. With vibration on, the phone gives a **triple tick** whenever it points at the source (±15°).
-3. **Estimate the position.** For sources further away, tap **Start recording** and walk around the area (20 m or more, the more varied the better). Signalo combines your GPS positions with the signal strength, fits a radio propagation model and shows the estimated transmitter position with an uncertainty radius. **Open in maps** shows it in your maps app.
+1. **Follow the signal.** Open the source in **Locate** and walk around. The large number is the distance (or the signal strength when no distance is known); *warmer ↑* / *colder ↓* tells you whether it is improving. Keep your eyes free with **Vibration** and/or the **Geiger sound**: the closer you get, the faster the taps.
+2. **Find the direction.** Hold the phone flat in front of your chest, screen up, and turn slowly on the spot (about 20 s per turn); the screen shows an illustration of this. Your body blocks the signal from behind (5–15 dB at 2.4 GHz), so the direction with the strongest signal points to the source. The direction is measured all the time: old measurements fade out after about a minute, so the arrow follows you as you walk. When you face the source (±15°) the card turns **green** and the phone gives a **firmer tap**. **Measure again** starts a fresh turn.
+3. **Arrive.** Right at the source the card shows **Here** and the phone confirms with a rising triple tap.
+4. **Estimate the position.** For sources further away, tap **Start recording** and walk around the area (20 m or more, the more varied the better). Signalo combines your GPS positions with the signal strength, fits a radio propagation model and shows the estimated transmitter position with an uncertainty radius. **Open in maps** shows it in your maps app.
 
 **Unknown tracker following you?** The Bluetooth tab warns when a tracker that is separated from its owner is nearby. If the same one keeps showing up wherever you go, use Locate to find it, and check bags, jackets and the car. AirTags rotate their address about once a day, so a new address can be the same tag.
 
@@ -109,8 +120,8 @@ Open them with ⚙️ in the top right of any tab. Everything takes effect immed
 | **Bluetooth** | Scan mode (fast/balanced/battery saver), Bluetooth Classic on start, tracker warning, hide weak signals, remove after, distance model (signal at 1 m, path loss exponent) |
 | **Wi-Fi** | Fast scan on start, hide weak signals, remove after, distance model (transmit power, path loss exponent) |
 | **Cellular** | Refresh interval |
-| **Locate** | Signal smoothing, Geiger volume, vibration on by default, vibration strength, double pulse on best signal, tick when pointing at the source, keep screen on |
-| **General** | Metric or imperial units, CSV separator, reset all settings |
+| **Locate** | Signal smoothing, Geiger volume, vibration on by default, vibration pattern (precision taps, sine wave, Geiger pulses), vibration strength, double pulse on best signal, tap when pointing at the source, keep screen on |
+| **General** | Metric or imperial units, CSV separator, reset all settings, show the introduction again |
 
 ## What the data means
 
@@ -159,10 +170,22 @@ Signalo has **no internet permission, no analytics, no ads and no accounts**. Sc
 
 - **Distances from signal strength are rough.** Use them to compare and to follow a trend, not as a measurement.
 - **Direction finding** needs a compass sensor and works best outdoors or in large rooms. Reflections indoors can point to a wall or window the signal comes through.
-- **Wi-Fi scans are throttled by Android** to 4 every 2 minutes for apps in the foreground. For live tracking of an access point, turn off *Developer options → Wi-Fi scan throttling*.
+- **Wi-Fi scans are throttled by Android** to 4 every 2 minutes for apps in the foreground. Signalo spaces them every 30 s and also uses results of scans by the system and other apps. While locating, your **connected** network is measured every second and access points with **Wi-Fi RTT** several times per second, independent of the limit. Only for live tracking of *other* access points without RTT does turning off *Developer options → Wi-Fi scan throttling* help (scans every 3 s, slightly more battery).
 - **Tracker detection** relies on what the tracker broadcasts. Trackers that are near their owner, some third-party Find My accessories and trackers with modified firmware can't always be told apart from other devices.
 - **Cell data** depends on what the modem reports: many phones don't report neighbour cells or 5G cells in NSA mode, and the timing advance is only known for the serving cell while connected.
 - Android doesn't allow apps to sniff raw radio traffic, so hidden SSIDs, connected clients' MAC addresses or data contents are not visible.
+
+## Why isn't it as precise as an iPhone?
+
+Precision Finding on the iPhone doesn't use Bluetooth signal strength. It measures the **time of flight of ultra-wideband (UWB) pulses** between the iPhone's U1/U2 chip and the AirTag, and the **angle of arrival** across several antennas. That gives distance to within a few centimetres and the direction without turning around, several times per second.
+
+Signalo can only work with what Android gives every app:
+
+- **Bluetooth:** only the signal strength (RSSI), which fluctuates by ±5 dB through reflections and bodies. Direction therefore comes from the body-shadow method (turn once), distance is an estimate.
+- **UWB on Android** exists on a few phones (e.g. Pixel Pro, Galaxy S Ultra), but it only works with UWB accessories that follow the FiRa/Android protocol. AirTags only answer UWB ranging from their owner's iPhone via Find My, so no Android app can range them with UWB.
+- **Wi-Fi RTT** (802.11mc/az) is the closest thing on Android: real distance measurements to supporting access points with 1–2 m accuracy. Signalo uses it automatically when locating such an access point.
+
+What Signalo does to come close: the same kind of large arrow, distance display and haptics as precision finding, direction measured continuously instead of one sweep, and the strongest possible filtering of the signal.
 
 ## Troubleshooting
 
@@ -174,7 +197,7 @@ Signalo has **no internet permission, no analytics, no ads and no accounts**. Sc
 Turn Bluetooth off and on again. Android blocks apps that start more than five scans in 30 seconds; wait a minute.
 
 **Wi-Fi updates only every 30 seconds**
-That's Android's scan throttling. Turn it off in the developer options and enable *Fast scan* in the Wi-Fi tab.
+That's Android's scan throttling (4 scans per 2 minutes). Your connected network and RTT access points update faster while locating. For everything else, turn throttling off in the developer options and enable *Fast scan* in the Wi-Fi tab.
 
 **The direction arrow jumps around**
 Calibrate the compass (move the phone in a figure eight), keep away from metal and magnets, and turn more slowly. Repeat with *Reset* if the first turn was too fast.
@@ -188,10 +211,14 @@ Walk a larger area around the suspected position, not just a straight line, and 
 |---|---|
 | 🇬🇧 English | default (also used for all other system languages) |
 | 🇩🇪 German | |
+| 🇫🇷 French | |
+| 🇪🇸 Spanish | |
+| 🇮🇹 Italian | |
+| 🇳🇱 Dutch | |
 
 The app uses your system language automatically. On **Android 13+** you can also pick a different language just for Signalo: *Settings → Apps → Signalo → Language*.
 
-**Adding a language:** copy `app/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-fr`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in `app/build.gradle.kts`. Corrections to existing translations are very welcome.
+**Adding a language:** copy `app/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-pt`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in `app/build.gradle.kts`. Corrections to existing translations are very welcome.
 
 ## Development
 
@@ -216,7 +243,9 @@ Requirements: JDK 17+, Android SDK with platform 36.
 | `scan/CellScanner.kt` | Cell info for GSM, UMTS, LTE and NR |
 | `scan/GnssScanner.kt` | Satellites and position |
 | `locator/Locator.kt` | Tracks one source: filter, sound, direction, position |
-| `locator/DirectionFinder.kt` | Body-shadow direction finding |
+| `locator/DirectionFinder.kt` | Body-shadow direction finding, continuous with fading old samples |
+| `ui/screens/PrecisionView.kt` | Large arrow/distance view and the holding illustration |
+| `ui/screens/OnboardingScreen.kt` | Introduction on first start |
 | `locator/PositionEstimator.kt` | Transmitter position from walked measurements |
 | `util/CellMath.kt`, `util/RadioMath.kt` | Bands, channels, frequencies, distance models |
 | `settings/Settings.kt` | All settings, stored on the device |
@@ -225,6 +254,8 @@ Requirements: JDK 17+, Android SDK with platform 36.
 | `res/values*/strings.xml` | UI texts per language |
 
 GitHub Actions builds and tests every push (artifact **Signalo-debug-apk**). Releases are created by the release workflow, see [docs/RELEASE.md](docs/RELEASE.md).
+
+**Signing:** official releases are signed with a private key that is stored only as GitHub secrets (`SIGNALO_KEYSTORE_BASE64`, `SIGNALO_KEYSTORE_PASSWORD`, `SIGNALO_KEY_ALIAS`, `SIGNALO_KEY_PASSWORD`). Your own builds use the public development key in `signing/`, so they install side by side with each other but can't replace the official app.
 
 Changes are listed in the [CHANGELOG](CHANGELOG.md).
 
@@ -235,9 +266,9 @@ Signalo is **source-available** under the [PolyForm Noncommercial License 1.0.0]
 | | |
 |---|---|
 | ✅ Private use | free |
-| ✅ Modifying and further developing it for noncommercial purposes | free, as long as the license and copyright notice are kept |
-| ✅ Use by noncommercial organizations (schools, charities, public institutions) | free |
-| 💼 **Commercial use** (selling, monetizing, use in or by companies, paid services) | **only with a prior agreement**, e.g. a license fee or revenue share. See [COMMERCIAL.md](COMMERCIAL.md) |
+| ✅ Modifying, sharing and further developing it for noncommercial purposes | free, **with attribution**: keep the copyright notice and name *Signalo by marvinramm* with a link to this repository |
+| ✅ Use by noncommercial organizations (schools, charities, public institutions) | free, with attribution |
+| ❌ **Commercial use** (selling, monetizing, use in or by companies, paid services) | **not permitted**. See [COMMERCIAL.md](COMMERCIAL.md) |
 
 Copyright © 2026 marvinramm
 

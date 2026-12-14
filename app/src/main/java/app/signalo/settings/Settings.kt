@@ -22,6 +22,13 @@ enum class TextSize(val scale: Float) { SMALL(0.9f), NORMAL(1f), LARGE(1.12f), H
 
 enum class BleScanMode { LOW_LATENCY, BALANCED, LOW_POWER }
 
+/**
+ * Vibration while locating. PRECISION: crisp taps that speed up as you get closer, a firmer tap while facing
+ * the source and a confirmation when you arrive (modelled on precision finding on iPhone).
+ * WAVE: a continuous sine-shaped swell. PULSES: Geiger counter clicks.
+ */
+enum class VibrationStyle { PRECISION, WAVE, PULSES }
+
 /** Strength of the haptic feedback while locating. */
 enum class VibrationStrength(val scale: Double) { LOW(0.45), MEDIUM(0.75), HIGH(1.0) }
 
@@ -61,6 +68,7 @@ data class AppSettings(
     val geigerVolume: Int = 80,
     val vibrate: Boolean = true,
     val vibrationStrength: VibrationStrength = VibrationStrength.MEDIUM,
+    val vibrationStyle: VibrationStyle = VibrationStyle.PRECISION,
     val vibratePeak: Boolean = true,
     val vibrateAim: Boolean = true,
     val keepScreenOn: Boolean = true,
@@ -84,6 +92,19 @@ object Settings {
         val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         prefs = p
         _state.value = load(p)
+        flags = context.getSharedPreferences("flags", Context.MODE_PRIVATE)
+        _onboardingDone.value = flags?.getBoolean("onboardingDone", false) ?: true
+    }
+
+    private var flags: SharedPreferences? = null
+
+    /** The first-start introduction has been completed. Kept apart from the settings so a reset doesn't show it again. Tests: true. */
+    private val _onboardingDone = MutableStateFlow(true)
+    val onboardingDone: StateFlow<Boolean> = _onboardingDone
+
+    fun setOnboardingDone(done: Boolean) {
+        flags?.edit { putBoolean("onboardingDone", done) }
+        _onboardingDone.value = done
     }
 
     fun update(change: (AppSettings) -> AppSettings) {
@@ -131,6 +152,7 @@ object Settings {
             geigerVolume = p.getInt("geigerVolume", d.geigerVolume),
             vibrate = p.getBoolean("vibrate", d.vibrate),
             vibrationStrength = p.enum("vibrationStrength", d.vibrationStrength),
+            vibrationStyle = p.enum("vibrationStyle", d.vibrationStyle),
             vibratePeak = p.getBoolean("vibratePeak", d.vibratePeak),
             vibrateAim = p.getBoolean("vibrateAim", d.vibrateAim),
             keepScreenOn = p.getBoolean("keepScreenOn", d.keepScreenOn),
@@ -165,6 +187,7 @@ object Settings {
         e.putInt("geigerVolume", s.geigerVolume)
         e.putBoolean("vibrate", s.vibrate)
         e.putString("vibrationStrength", s.vibrationStrength.name)
+        e.putString("vibrationStyle", s.vibrationStyle.name)
         e.putBoolean("vibratePeak", s.vibratePeak)
         e.putBoolean("vibrateAim", s.vibrateAim)
         e.putBoolean("keepScreenOn", s.keepScreenOn)

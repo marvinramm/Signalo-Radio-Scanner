@@ -68,6 +68,22 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) : RefCoun
     private val _lastScan = MutableStateFlow(0L)
     val lastScan: StateFlow<Long> = _lastScan
 
+    /** Live distance from RTT ranging of the tracked access point: bssid, metres, time. */
+    private val _trackedRtt = MutableStateFlow<Triple<String, Double, Long>?>(null)
+    val trackedRtt: StateFlow<Triple<String, Double, Long>?> = _trackedRtt
+    private var trackJob: Job? = null
+
+    /**
+     * Android's scan throttling (4 scans per 2 minutes in the foreground) is on. null = unknown (before Android 11).
+     * It can only be turned off in the developer options.
+     */
+    val scanThrottleEnabled: Boolean?
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try { wifi?.isScanThrottleEnabled } catch (_: Exception) { null }
+        } else {
+            null
+        }
+
     private val trigger = Channel<Unit>(Channel.CONFLATED)
     private var job: Job? = null
     private var registered = false
@@ -93,20 +109,36 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) : RefCoun
         registered = true
         setRunning(true)
         job = scope.launch {
+            // Android allows 4 own scans per 2 minutes while throttling is on. Spacing them 30 s apart keeps the
+            // data at most 30 s old instead of using all 4 at once and then waiting almost 2 minutes.
+            // In between, the cached results are read every few seconds: they also pick up scans that the
+            // system or other apps triggered, which don't count against our budget.
+            var lastScan = 0L
+            var manual = false
             while (isActive) {
                 @Suppress("DEPRECATION")
                 val available = w.isWifiEnabled || w.isScanAlwaysAvailable
                 _problem.value = if (available) null else ScanProblem.WIFI_OFF
-                val ok = try {
-                    @Suppress("DEPRECATION")
-                    w.startScan()
-                } catch (_: SecurityException) {
-                    _problem.value = ScanProblem.PERMISSION
-                    false
+                val now = SystemClock.elapsedRealtime()
+                val throttle = scanThrottleEnabled ?: (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                val minGap = when {
+                    manual -> 0L
+                    !throttle -> if (_fast.value) 3_000L else 30_000L
+                    else -> 30_000L
                 }
-                _throttled.value = !ok
+                if (lastScan == 0L || now - lastScan >= minGap) {
+                    val ok = try {
+                        @Suppress("DEPRECATION")
+                        w.startScan()
+                    } catch (_: SecurityException) {
+                        _problem.value = ScanProblem.PERMISSION
+                        false
+                    }
+                    if (ok) lastScan = now
+                    _throttled.value = !ok
+                }
                 withContext(Dispatchers.Default) { process() }
-                withTimeoutOrNull(if (_fast.value) 4_000L else 30_000L) { trigger.receive() }
+                manual = withTimeoutOrNull(if (_fast.value) 3_000L else 10_000L) { trigger.receive() } != null
             }
         }
     }
@@ -127,6 +159,51 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) : RefCoun
 
     fun scanNow() {
         trigger.trySend(Unit)
+    }
+
+    /**
+     * Fast measurements of one access point that are not limited by scan throttling:
+     *  - the connected network's RSSI, read every second;
+     *  - Wi-Fi RTT (802.11mc) ranging, about twice per second, which also gives a real distance.
+     * Normal scans keep running in parallel.
+     */
+    fun startTracking(bssid: String) {
+        stopTracking()
+        val w = wifi ?: return
+        trackJob = scope.launch {
+            var rttFailures = 0
+            while (isActive) {
+                val conn = readConnection(w)
+                if (conn?.bssid.equals(bssid, ignoreCase = true) && conn!!.rssi > -127) {
+                    val now = System.currentTimeMillis()
+                    entries[bssid]?.let { e -> synchronized(e) { e.onSample(conn.rssi, now) } }
+                    _samples.tryEmit(Sample("wifi:$bssid", conn.rssi, now))
+                }
+                val sr = entries[bssid]?.result
+                val rttOk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && rttSupported && sr != null &&
+                    sr.is80211mcResponder && rttFailures < 10
+                if (rttOk) {
+                    try {
+                        val m = rangeOnce(sr!!)
+                        val now = System.currentTimeMillis()
+                        rttFailures = 0
+                        _trackedRtt.value = Triple(bssid, m.distanceM, now)
+                        _samples.tryEmit(Sample("wifi:$bssid", m.rssi, now))
+                    } catch (_: Exception) {
+                        rttFailures++
+                    }
+                    delay(450)
+                } else {
+                    delay(1000)
+                }
+            }
+        }
+    }
+
+    fun stopTracking() {
+        trackJob?.cancel()
+        trackJob = null
+        _trackedRtt.value = null
     }
 
     private fun process() {

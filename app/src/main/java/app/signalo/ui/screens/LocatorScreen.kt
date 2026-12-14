@@ -1,5 +1,6 @@
 package app.signalo.ui.screens
 
+import app.signalo.locator.signalLevel
 import android.content.Intent
 import android.graphics.Paint
 import android.location.Location
@@ -144,22 +145,23 @@ fun LocatorView(loc: LocatorControls, s: LocatorState) {
                 IconButton(onClick = { loc.setTarget(null) }) { Icon(Icons.Filled.Close, stringResource(R.string.action_stop)) }
             }
         }
+        item { PrecisionCard(s, fresh) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val sm = s.smoothed
                     Text(
                         if (sm != null) "${sm.roundToInt()} dBm" else "–",
-                        style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold,
-                        color = if (fresh && sm != null) signalColor(sm) else MaterialTheme.colorScheme.outline,
+                        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                        color = if (fresh && sm != null) signalColor(if (t.kind == SourceKind.CELL) sm + 30 else sm) else MaterialTheme.colorScheme.outline,
                     )
                     Text(
                         when {
                             !fresh -> stringResource(R.string.locate_no_signal)
                             sm == null -> ""
-                            sm >= -50 -> stringResource(R.string.prox_very_close)
-                            sm >= -65 -> stringResource(R.string.prox_close)
-                            sm >= -80 -> stringResource(R.string.prox_medium)
+                            signalLevel(sm, t.kind) >= 0.77 -> stringResource(R.string.prox_very_close)
+                            signalLevel(sm, t.kind) >= 0.54 -> stringResource(R.string.prox_close)
+                            signalLevel(sm, t.kind) >= 0.31 -> stringResource(R.string.prox_medium)
                             else -> stringResource(R.string.prox_far)
                         } + trend(s.history)?.let { "  ·  " + stringResource(it) }.orEmpty(),
                         style = MaterialTheme.typography.titleMedium,
@@ -222,6 +224,12 @@ private fun DirectionCard(loc: LocatorControls, s: LocatorState) {
                 Spacer(Modifier.height(8.dp))
                 MessageCard(stringResource(R.string.dir_no_compass))
             } else {
+                if (s.sweeping || s.bearing == null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.hold_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    HoldPhoneIllustration()
+                    Text(stringResource(R.string.hold_text), style = MaterialTheme.typography.bodySmall)
+                }
                 DirectionDial(s)
                 DirectionText(s)
             }

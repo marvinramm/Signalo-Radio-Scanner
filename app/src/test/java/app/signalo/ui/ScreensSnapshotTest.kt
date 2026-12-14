@@ -1,5 +1,19 @@
 package app.signalo.ui
 
+import app.signalo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import app.signalo.ui.screens.HoldPhoneIllustration
+import app.signalo.ui.screens.PrecisionCard
+import app.signalo.ui.screens.OnboardingState
+import app.signalo.ui.screens.OnboardingContent
+import app.signalo.ui.screens.OnboardingActions
 import android.content.res.Configuration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -71,6 +85,9 @@ class ScreensSnapshotTest {
     private var tab by mutableStateOf(Tab.BLE)
     private var settingsOpen by mutableStateOf(false)
     private var appSettings by mutableStateOf(AppSettings())
+    private var onboarding by mutableStateOf(false)
+    private var holdDemo by mutableStateOf(false)
+    private var heading by mutableStateOf(32f)
 
     // Rendering takes real time, so "now" is read on every use to keep the sample data fresh.
     private val now: Long get() = System.currentTimeMillis()
@@ -200,7 +217,7 @@ class ScreensSnapshotTest {
         target = LocatorTarget("ble:5A:1C:93:7E:02:B4", SourceKind.BLE, "AirTag", "5A:1C:93:7E:02:B4 · Apple", measuredPower = -59),
         lastRssi = -61, smoothed = -60.4, peak = -55.0, lastSampleMs = now - 500, sampleCount = 418,
         history = List(80) { -72.0 + it * 0.15 + ((it * 5) % 7 - 3) },
-        distanceM = 1.6, heading = 32f, compassAvailable = true, sweeping = false,
+        distanceM = 1.6, heading = heading, compassAvailable = true, sweeping = false,
         bins = List(36) { i -> -64.0 + 9 * cos(Math.toRadians(i * 10.0 - 70)) },
         bearing = Bearing(70.0, 17.5, 0.82, 360.0), sound = true, vibration = true,
         geoRecording = true, geoSamples = 164,
@@ -254,7 +271,26 @@ class ScreensSnapshotTest {
                 LocalResources provides context.resources,
             ) {
                 SignaloTheme(appSettings) {
-                    if (settingsOpen) {
+                    if (holdDemo) {
+                        Surface {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PrecisionCard(locatorState.copy(bearing = null, sweeping = true), fresh = true)
+                                Text(stringResource(R.string.hold_title), style = MaterialTheme.typography.titleMedium)
+                                HoldPhoneIllustration()
+                                Text(stringResource(R.string.hold_text))
+                            }
+                        }
+                    } else if (onboarding) {
+                        Surface {
+                            OnboardingContent(
+                                OnboardingState(
+                                    listOf(android.Manifest.permission.NEARBY_WIFI_DEVICES), locationOn = true, bluetoothOn = false,
+                                    wifiThrottle = true, rttSupported = true,
+                                ),
+                                OnboardingActions(),
+                            )
+                        }
+                    } else if (settingsOpen) {
                         Surface { SettingsScreen(appSettings, { appSettings = it(appSettings) }, {}, {}) }
                     } else {
                         CompositionLocalProvider(LocalOpenSettings provides {}) {
@@ -267,6 +303,12 @@ class ScreensSnapshotTest {
         for (l in listOf("en", "de")) {
             Tab.entries.forEach { shoot("${it.name.lowercase()}-$l", l, it) }
         }
+        for (l in listOf("fr", "es", "it", "nl")) shoot("locate-$l", l, Tab.LOCATE)
+        shoot("wifi-fr", "fr", Tab.WIFI)
+        heading = 66f // facing the source: the precision card turns green
+        shoot("locate-aligned", "en", Tab.LOCATE)
+        shoot("locate-aligned-de", "de", Tab.LOCATE)
+        heading = 32f
         shoot("locate-dark", "en", Tab.LOCATE, dark = true)
         shoot("wifi-dark", "de", Tab.WIFI, dark = true)
 
@@ -279,6 +321,13 @@ class ScreensSnapshotTest {
         shoot("settings-en", "en", null)
         shoot("settings-de", "de", null)
         shoot("settings-dark", "en", null, dark = true)
+        settingsOpen = false
+        onboarding = true
+        shoot("onboarding-en", "en", null)
+        shoot("onboarding-de", "de", null)
+        onboarding = false
+        holdDemo = true
+        shoot("locate-turning", "en", null)
     }
 
     private fun shoot(name: String, language: String, t: Tab?, dark: Boolean = false) {

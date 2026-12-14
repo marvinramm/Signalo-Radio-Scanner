@@ -10,3 +10,4 @@ build/
 *.keystore
 *.jks
 !signing/signalo-shared.keystore
+signing.properties

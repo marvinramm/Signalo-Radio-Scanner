@@ -41,8 +41,11 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "SIGNALO_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
             echo "Using own release key."
+          elif [ "$GITHUB_REPOSITORY" = "marvinramm/Signalo-Radio-Scanner" ]; then
+            echo "::error::SIGNALO_KEYSTORE_BASE64 is missing - official releases must be signed with the private key."
+            exit 1
           else
-            echo "No secret set - using the shared project key from signing/."
+            echo "No secret set - using the shared project key from signing/ (fork build)."
           fi
 
       - name: Test and build release APK

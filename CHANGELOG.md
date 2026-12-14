@@ -4,6 +4,27 @@ All notable changes to Signalo are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- **Precision-style locating:** a large arrow points to the source, the distance is shown in large type, the card turns green while you face the source and shows *Here* when you reach it.
+- **Precision haptics** (new default vibration pattern): taps that speed up as you get closer, a firmer tap while you face the source and a rising confirmation on arrival. Alternatively a smooth **sine-wave** vibration or the previous Geiger pulses (*Settings → Locate → Vibration pattern*).
+- **Continuous direction finding:** the direction is measured all the time while you hold the phone and turn; older measurements fade out, so the arrow follows you as you walk.
+- Illustration of how to hold the phone while turning.
+- **Introduction on first start** with the permissions, location/Bluetooth status and how to turn off Wi-Fi scan throttling. It can be shown again from the settings.
+- **Faster Wi-Fi while locating without developer options:** the connected network is measured every second and Wi-Fi RTT access points several times per second, independent of Android's scan limit. RTT now also provides the distance in Locate.
+- French, Spanish, Italian and Dutch translations.
+- README section on why Bluetooth locating can't match the iPhone's UWB precision finding.
+
+### Changed
+- Wi-Fi scans are spaced evenly every 30 s within Android's limit of 4 per 2 minutes instead of being used up in a burst, and results of scans by other apps are read every few seconds.
+- Releases are signed with a private key stored as GitHub secrets. **Uninstall 1.0.0 once before installing 1.1.0.**
+- License terms clarified: free for private and noncommercial use with attribution, commercial use is not permitted.
+
+### Fixed
+- Locating a cell (LTE/5G…) received no measurements.
+- Proximity, sound and vibration levels for cells now account for their much lower signal levels; the distance comes from the timing advance.
+
 ## [1.0.0] - 2026-12-14
 
 First release.
@@ -31,5 +52,6 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.0.0...HEAD
+[Unreleased]: ../../compare/v1.1.0...HEAD
+[1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0
