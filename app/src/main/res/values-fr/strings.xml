@@ -159,7 +159,7 @@
     <string name="locate_sound">Son Geiger</string>
     <string name="locate_wifi_hint">Votre réseau connecté est mesuré chaque seconde, les autres toutes les 30 s (limite de recherche d’Android). Les points d’accès compatibles Wi-Fi RTT donnent une vraie distance plusieurs fois par seconde.</string>
     <string name="dir_title">Direction</string>
-    <string name="dir_howto">La direction est mesurée en continu tant que vous tenez le téléphone à plat et tournez. Pour un résultat net, faites un tour complet sur place.</string>
+    <string name="dir_howto">La direction est mesurée en continu pendant que vous tournez. Pour un résultat net, tenez le téléphone contre la poitrine – votre corps bloque alors davantage le signal venant de derrière, ce qui affine la direction – et tournez lentement une fois sur place. Chaque tour supplémentaire la rend plus précise.</string>
     <string name="dir_no_compass">Ce téléphone n’a pas de boussole, la recherche de direction n’est donc pas disponible. Déplacez-vous et suivez plutôt la force du signal.</string>
     <string name="dir_start">Mesurer à nouveau</string>
     <string name="dir_stop">Arrêter</string>
@@ -280,7 +280,7 @@
     <string name="prec_behind">Derrière vous</string>
     <string name="prec_right">Sur votre droite</string>
     <string name="prec_left">Sur votre gauche</string>
-    <string name="prec_turn">Tournez lentement pour trouver la direction</string>
+    <string name="prec_turn">Tournez lentement, téléphone contre la poitrine</string>
     <string name="prec_move">Déplacez-vous pour trouver le signal</string>
     <string name="prec_degrees">%1$d° d’écart</string>
     <string name="hold_title">Comment tenir le téléphone</string>
@@ -331,4 +331,5 @@
     <string name="prec_below">En dessous de vous</string>
     <string name="prec_3d_off">Ajouter la mesure 3D</string>
     <string name="prec_3d_on">Mesure 3D active</string>
+    <string name="prec_more_turn">Faites encore un tour pour une direction plus précise : ±%1$d° → environ ±%2$d°</string>
 </resources>

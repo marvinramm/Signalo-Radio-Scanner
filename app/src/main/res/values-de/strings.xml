@@ -159,7 +159,7 @@
     <string name="locate_sound">Geigerzähler-Ton</string>
     <string name="locate_wifi_hint">Dein verbundenes WLAN wird jede Sekunde gemessen, andere alle 30 s (Android-Scan-Limit). Access Points mit WLAN-RTT liefern mehrmals pro Sekunde eine echte Entfernung.</string>
     <string name="dir_title">Richtung</string>
-    <string name="dir_howto">Die Richtung wird laufend gemessen, solange du das Handy flach hältst und dich drehst. Für ein sauberes Ergebnis dreh dich einmal auf der Stelle.</string>
+    <string name="dir_howto">Die Richtung wird laufend gemessen, während du dich drehst. Für ein sauberes Ergebnis halte das Handy dicht vor der Brust – dein Körper schirmt das Signal von hinten dann stärker ab, das schärft die Richtung – und dreh dich langsam einmal auf der Stelle. Jede weitere Drehung macht sie genauer.</string>
     <string name="dir_no_compass">Dieses Handy hat keinen Kompass-Sensor, daher geht die Richtungspeilung nicht. Lauf stattdessen herum und folge der Signalstärke.</string>
     <string name="dir_start">Neu einmessen</string>
     <string name="dir_stop">Stopp</string>
@@ -280,7 +280,7 @@
     <string name="prec_behind">Hinter dir</string>
     <string name="prec_right">Rechts von dir</string>
     <string name="prec_left">Links von dir</string>
-    <string name="prec_turn">Dreh dich langsam, um die Richtung zu finden</string>
+    <string name="prec_turn">Dreh dich langsam, Handy dicht vor der Brust</string>
     <string name="prec_move">Beweg dich, um das Signal zu finden</string>
     <string name="prec_degrees">%1$d° daneben</string>
     <string name="hold_title">So hältst du das Handy</string>
@@ -331,4 +331,5 @@
     <string name="prec_below">Unter dir</string>
     <string name="prec_3d_off">3D-Messung dazunehmen</string>
     <string name="prec_3d_on">3D-Messung läuft</string>
+    <string name="prec_more_turn">Dreh dich noch einmal für eine genauere Richtung: ±%1$d° → etwa ±%2$d°</string>
 </resources>

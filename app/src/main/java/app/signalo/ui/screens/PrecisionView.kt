@@ -1,5 +1,6 @@
 package app.signalo.ui.screens
 
+import kotlin.math.sqrt
 import kotlin.math.cos
 import app.signalo.locator.aimTolerance
 import app.signalo.locator.LocatorControls
@@ -122,6 +123,13 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean, loc: LocatorControls? = null)
             )
             el?.takeIf { abs(it) > 20 }?.let {
                 Text(elevationText(it), style = MaterialTheme.typography.titleSmall, color = fg)
+            }
+            // Each further turn averages more packets: the error shrinks by about √2.
+            d?.uncertaintyDeg?.takeIf { it > 12 && fresh && !here }?.let { u ->
+                Text(
+                    stringResource(R.string.prec_more_turn, u.roundToInt(), (u / sqrt(2.0)).roundToInt()),
+                    style = MaterialTheme.typography.bodySmall, color = sub, textAlign = TextAlign.Center,
+                )
             }
             s.holdAdvice?.takeIf { it.worthIt() }?.let {
                 Text(

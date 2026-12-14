@@ -15,8 +15,8 @@ android {
         applicationId = "app.signalo"
         minSdk = 26 // Android 8
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
     }
 
     androidResources {

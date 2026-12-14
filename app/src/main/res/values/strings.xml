@@ -161,7 +161,7 @@
     <string name="locate_sound">Geiger sound</string>
     <string name="locate_wifi_hint">Your connected network is measured every second, others every 30 s (Android scan limit). Wi-Fi RTT access points give a real distance several times per second.</string>
     <string name="dir_title">Direction</string>
-    <string name="dir_howto">The direction is measured all the time while you hold the phone flat and turn. For a clean result, turn once on the spot.</string>
+    <string name="dir_howto">The direction is measured all the time while you turn. For a clean result, hold the phone close to your chest – your body then blocks the signal more from behind, which sharpens the direction – and turn slowly once on the spot. Each further turn makes it more precise.</string>
     <string name="dir_no_compass">This phone has no compass sensor, so direction finding is not available. Walk around and follow the signal strength instead.</string>
     <string name="dir_start">Measure again</string>
     <string name="dir_stop">Stop</string>
@@ -282,7 +282,7 @@
     <string name="prec_behind">Behind you</string>
     <string name="prec_right">To your right</string>
     <string name="prec_left">To your left</string>
-    <string name="prec_turn">Turn slowly to find the direction</string>
+    <string name="prec_turn">Turn slowly, phone close to your chest</string>
     <string name="prec_move">Move around to find the signal</string>
     <string name="prec_degrees">%1$d° off</string>
     <string name="hold_title">How to hold the phone</string>
@@ -333,4 +333,5 @@
     <string name="prec_below">Below you</string>
     <string name="prec_3d_off">Add 3D measuring</string>
     <string name="prec_3d_on">3D measuring on</string>
+    <string name="prec_more_turn">Turn once more for a sharper direction: ±%1$d° → about ±%2$d°</string>
 </resources>

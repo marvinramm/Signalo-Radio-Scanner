@@ -159,7 +159,7 @@
     <string name="locate_sound">Geigergeluid</string>
     <string name="locate_wifi_hint">Je verbonden netwerk wordt elke seconde gemeten, andere om de 30 s (scanlimiet van Android). Access points met wifi-RTT geven meerdere keren per seconde een echte afstand.</string>
     <string name="dir_title">Richting</string>
-    <string name="dir_howto">De richting wordt doorlopend gemeten terwijl je de telefoon plat houdt en draait. Voor een zuiver resultaat draai je één keer rond op de plek.</string>
+    <string name="dir_howto">De richting wordt continu gemeten terwijl je draait. Houd voor een schoon resultaat de telefoon dicht bij je borst – je lichaam schermt het signaal van achteren dan sterker af, wat de richting scherper maakt – en draai langzaam één keer om je as. Elke extra draai maakt hem preciezer.</string>
     <string name="dir_no_compass">Deze telefoon heeft geen kompas, dus richting zoeken is niet beschikbaar. Loop rond en volg de signaalsterkte.</string>
     <string name="dir_start">Opnieuw meten</string>
     <string name="dir_stop">Stoppen</string>
@@ -280,7 +280,7 @@
     <string name="prec_behind">Achter je</string>
     <string name="prec_right">Rechts van je</string>
     <string name="prec_left">Links van je</string>
-    <string name="prec_turn">Draai langzaam om de richting te vinden</string>
+    <string name="prec_turn">Draai langzaam, telefoon dicht bij je borst</string>
     <string name="prec_move">Beweeg rond om het signaal te vinden</string>
     <string name="prec_degrees">%1$d° ernaast</string>
     <string name="hold_title">Zo houd je de telefoon</string>
@@ -331,4 +331,5 @@
     <string name="prec_below">Onder je</string>
     <string name="prec_3d_off">3D-meting toevoegen</string>
     <string name="prec_3d_on">3D-meting actief</string>
+    <string name="prec_more_turn">Draai nog een keer voor een preciezere richting: ±%1$d° → ongeveer ±%2$d°</string>
 </resources>

@@ -159,7 +159,7 @@
     <string name="locate_sound">Suono Geiger</string>
     <string name="locate_wifi_hint">La rete connessa viene misurata ogni secondo, le altre ogni 30 s (limite di scansione di Android). Gli access point con Wi-Fi RTT forniscono una distanza reale più volte al secondo.</string>
     <string name="dir_title">Direzione</string>
-    <string name="dir_howto">La direzione viene misurata di continuo mentre tieni il telefono in piano e ti giri. Per un risultato pulito, fai un giro completo sul posto.</string>
+    <string name="dir_howto">La direzione viene misurata di continuo mentre giri. Per un risultato pulito tieni il telefono vicino al petto – il tuo corpo blocca di più il segnale da dietro e la direzione diventa più netta – e gira lentamente una volta su te stesso. Ogni giro in più la rende più precisa.</string>
     <string name="dir_no_compass">Questo telefono non ha la bussola, quindi la ricerca della direzione non è disponibile. Muoviti e segui l’intensità del segnale.</string>
     <string name="dir_start">Misura di nuovo</string>
     <string name="dir_stop">Ferma</string>
@@ -280,7 +280,7 @@
     <string name="prec_behind">Dietro di te</string>
     <string name="prec_right">Alla tua destra</string>
     <string name="prec_left">Alla tua sinistra</string>
-    <string name="prec_turn">Girati lentamente per trovare la direzione</string>
+    <string name="prec_turn">Gira lentamente, telefono vicino al petto</string>
     <string name="prec_move">Muoviti per trovare il segnale</string>
     <string name="prec_degrees">%1$d° di scarto</string>
     <string name="hold_title">Come tenere il telefono</string>
@@ -331,4 +331,5 @@
     <string name="prec_below">Sotto di te</string>
     <string name="prec_3d_off">Aggiungi misura 3D</string>
     <string name="prec_3d_on">Misura 3D attiva</string>
+    <string name="prec_more_turn">Fai un altro giro per una direzione più precisa: ±%1$d° → circa ±%2$d°</string>
 </resources>

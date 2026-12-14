@@ -4,6 +4,12 @@ All notable changes to Signalo are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added
+- **Floor and ceiling:** up and down are known from gravity, so with the estimated distance Signalo knows how far below or above you a source in the same room can be (at 3 m at most about 30° below). The 3D elevation is kept within that range up to 5 m; the worst 10 % of elevation errors drop from 32° to 25° in simulation.
+- The precision view says when another turn would sharpen the direction (each turn averages more packets) and reminds you to hold the phone close to your chest, where your body shadows the signal more and the direction gets sharper.
+
 ## [1.3.0] - 2026-12-14
 
 ### Changed
@@ -68,7 +74,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.3.0...HEAD
+[Unreleased]: ../../compare/v1.4.0...HEAD
+[1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0

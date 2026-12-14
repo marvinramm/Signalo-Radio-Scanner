@@ -1,5 +1,6 @@
 package app.signalo.locator
 
+import kotlin.math.asin
 import app.signalo.settings.VibrationStrength
 import kotlin.math.cos
 import kotlin.math.PI
@@ -84,7 +85,7 @@ data class Direction(val azimuthDeg: Double, val elevationDeg: Double?, val unce
  * Combines the 2D and 3D estimates. They come from the same packets, so they are not independent and averaging
  * them would overstate the accuracy: the azimuth comes from whichever is more certain, the elevation from 3D.
  */
-fun fuseDirection(b2: Bearing?, b3: Bearing3D?): Direction? {
+fun fuseDirection(b2: Bearing?, b3: Bearing3D?, distanceM: Double? = null): Direction? {
     val use3d = b3 != null && (b2 == null || b3.azimuthUncDeg < b2.uncertaintyDeg)
     val az = when {
         use3d -> b3!!.azimuthDeg
@@ -93,8 +94,37 @@ fun fuseDirection(b2: Bearing?, b3: Bearing3D?): Direction? {
     }
     val unc = if (use3d) b3!!.azimuthUncDeg else b2!!.uncertaintyDeg
     if (unc > 60) return null
-    val el = b3?.takeIf { it.elevationUncDeg < 25 }?.elevationDeg
+    val el = b3?.let { constrainElevation(it, distanceM) }?.takeIf { it.second < 25 }?.first
     return Direction(az, el, unc, use3d)
+}
+
+/** Phone height above the floor when held in front of you, and up to the ceiling, in metres. */
+private const val FLOOR_BELOW_M = 1.2
+private const val CEILING_ABOVE_M = 1.4
+
+/** Distance estimates from signal strength are rough; the room limits allow for them being this much too large. */
+private const val DISTANCE_SLACK = 1.3
+
+/**
+ * Up and down are known from gravity, so the floor and the ceiling are known directions. A source in the same room
+ * can't be further below you than the floor allows at its distance (and not above the ceiling): at 3 m it is at most
+ * about 30° below. That bounds the elevation, which the signal alone pins down only loosely. Applied only up to 5 m,
+ * where the source is almost certainly in the same room; further away it may well be on another floor.
+ */
+fun roomLimits(distanceM: Double?): ClosedFloatingPointRange<Double>? {
+    val d = distanceM?.takeIf { it in 0.1..5.0 } ?: return null
+    val below = Math.toDegrees(asin((FLOOR_BELOW_M * DISTANCE_SLACK / d).coerceAtMost(1.0)))
+    val above = Math.toDegrees(asin((CEILING_ABOVE_M * DISTANCE_SLACK / d).coerceAtMost(1.0)))
+    return -below..above
+}
+
+/** The 3D elevation and its uncertainty, kept within [roomLimits]. */
+fun constrainElevation(b: Bearing3D, distanceM: Double?): Pair<Double, Double> {
+    val lim = roomLimits(distanceM) ?: return b.elevationDeg to b.elevationUncDeg
+    val el = b.elevationDeg.coerceIn(lim)
+    // The estimate can't be off by more than the allowed range.
+    val unc = minOf(b.elevationUncDeg, (lim.endInclusive - lim.start) / 2)
+    return el to unc
 }
 
 /** Angle within which the phone counts as pointing at the source: at least ±15°, wider when the estimate is uncertain. */
@@ -482,7 +512,6 @@ class Locator(
         }
         val bins = finder.binMeans()
         val bearing = finder.estimate()
-        val direction = fuseDirection(bearing, bearing3d)
         val sweepDone = st.sweeping && finder.coverageDeg >= 340
         val dist = when (t.kind) {
             SourceKind.BLE -> RadioMath.bleDistance(sm, t.measuredPower ?: Settings.current.bleRefPower)
@@ -493,6 +522,7 @@ class Locator(
             // Only the timing advance gives a usable distance for a cell; a path loss guess would be off by kilometres.
             SourceKind.CELL -> cell.cells.value.firstOrNull { it.key == t.key }?.distanceM
         }
+        val direction = fuseDirection(bearing, bearing3d, if (t.kind == SourceKind.CELL) null else dist)
         var geoCount = st.geoSamples
         if (st.geoRecording) {
             val fix = gnss.fix.value

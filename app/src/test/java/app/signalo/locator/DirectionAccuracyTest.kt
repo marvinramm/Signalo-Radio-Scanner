@@ -1,5 +1,8 @@
 package app.signalo.locator
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import kotlin.math.asin
 import app.signalo.util.RadioMath
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,6 +87,55 @@ class DirectionAccuracyTest {
         println("Finder3D: azimuth median %.1f°, elevation median %.1f° (n=%d)".format(azErr[azErr.size / 2], elErr[elErr.size / 2], azErr.size))
         assertTrue(azErr[azErr.size / 2] < 15)
         assertTrue(elErr[elErr.size / 2] < 20)
+    }
+
+    /**
+     * Source somewhere in the room (floor to ceiling, 1.5–5 m away), a short, sloppy 3D scan. Knowing where the floor
+     * is (gravity) plus the rough distance must make the elevation better, not worse.
+     */
+    @Test
+    fun floorAndCeilingImproveElevation() {
+        val raw = mutableListOf<Double>()
+        val bounded = mutableListOf<Double>()
+        for (seed in 1..300L) {
+            val rnd = Random(seed)
+            val d = 1.5 + rnd.nextDouble() * 3.5
+            val height = -1.2 + rnd.nextDouble() * 2.6 // relative to the phone
+            val srcEl = Math.toDegrees(asin((height / d).coerceIn(-1.0, 1.0)))
+            val srcAz = rnd.nextDouble() * 360
+            val f = Finder3D()
+            var t = 0.0
+            while (t < 30) {
+                val az = RadioMath.norm360(t * 12)
+                val el = 40 * sin(t * 0.6) + rnd.nextGaussian() * 8
+                val c = cos(Math.toRadians(el)) * cos(Math.toRadians(srcEl)) * cos(Math.toRadians(az - srcAz)) +
+                    sin(Math.toRadians(el)) * sin(Math.toRadians(srcEl))
+                f.add(az, el, -65 + 4 * c + rnd.nextGaussian() * 4, (t * 1000).toLong() + 1_000)
+                t += 0.7 + rnd.nextDouble() * 0.6
+            }
+            val b = f.estimate() ?: continue
+            // Distance from signal strength: off by up to ±40 %.
+            val dEst = d * (0.6 + rnd.nextDouble() * 0.8)
+            raw += abs(b.elevationDeg - srcEl)
+            bounded += abs(constrainElevation(b, dEst).first - srcEl)
+        }
+        raw.sort()
+        bounded.sort()
+        val mr = raw[raw.size / 2]
+        val mb = bounded[bounded.size / 2]
+        println("elevation median error: %.1f° alone, %.1f° with floor/ceiling; 90 %%: %.1f° / %.1f°".format(mr, mb, raw[raw.size * 9 / 10], bounded[bounded.size * 9 / 10]))
+        assertTrue("$mb vs $mr", mb < mr)
+        assertTrue(bounded.average() < raw.average())
+    }
+
+    @Test
+    fun roomLimitsAreSensible() {
+        assertNull(roomLimits(null))
+        assertNull(roomLimits(8.0)) // may be on another floor
+        val r = roomLimits(3.0)!!
+        assertTrue(r.start in -35.0..-25.0 && r.endInclusive in 30.0..40.0)
+        val near = roomLimits(1.0)!!
+        assertEquals(-90.0, near.start, 0.01) // within arm's reach anything goes
     }
 
     @Test
