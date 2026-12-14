@@ -329,4 +329,8 @@
     <string name="hold_now">Holding: %s</string>
     <string name="hold_better">Hold the phone %1$s: about %2$d dB stronger</string>
     <string name="hold_best_now">You are already holding the phone the best way</string>
+    <string name="prec_above">Above you</string>
+    <string name="prec_below">Below you</string>
+    <string name="prec_3d_off">Add 3D measuring</string>
+    <string name="prec_3d_on">3D measuring on</string>
 </resources>

@@ -327,4 +327,8 @@
     <string name="hold_now">Posizione: %s</string>
     <string name="hold_better">Tieni il telefono %1$s: circa %2$d dB in più</string>
     <string name="hold_best_now">Stai già tenendo il telefono nel modo migliore</string>
+    <string name="prec_above">Sopra di te</string>
+    <string name="prec_below">Sotto di te</string>
+    <string name="prec_3d_off">Aggiungi misura 3D</string>
+    <string name="prec_3d_on">Misura 3D attiva</string>
 </resources>

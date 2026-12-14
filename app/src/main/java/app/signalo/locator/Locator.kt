@@ -70,7 +70,35 @@ data class LocatorState(
     val sphere: List<Double?> = emptyList(),
     val bearing3d: Bearing3D? = null,
     val holdAdvice: HoldAdvice? = null,
+    /** Best current direction to the source, from the 2D and 3D measurements. Drives the precision view and haptics. */
+    val direction: Direction? = null,
 )
+
+/**
+ * Direction to the source for the precision view. [elevationDeg] is null while up/down isn't known well enough.
+ * [uncertaintyDeg] is about the 68 % range (±) of the azimuth.
+ */
+data class Direction(val azimuthDeg: Double, val elevationDeg: Double?, val uncertaintyDeg: Double, val from3d: Boolean)
+
+/**
+ * Combines the 2D and 3D estimates. They come from the same packets, so they are not independent and averaging
+ * them would overstate the accuracy: the azimuth comes from whichever is more certain, the elevation from 3D.
+ */
+fun fuseDirection(b2: Bearing?, b3: Bearing3D?): Direction? {
+    val use3d = b3 != null && (b2 == null || b3.azimuthUncDeg < b2.uncertaintyDeg)
+    val az = when {
+        use3d -> b3!!.azimuthDeg
+        b2 != null -> b2.bearingDeg
+        else -> return null
+    }
+    val unc = if (use3d) b3!!.azimuthUncDeg else b2!!.uncertaintyDeg
+    if (unc > 60) return null
+    val el = b3?.takeIf { it.elevationUncDeg < 25 }?.elevationDeg
+    return Direction(az, el, unc, use3d)
+}
+
+/** Angle within which the phone counts as pointing at the source: at least ±15°, wider when the estimate is uncertain. */
+fun aimTolerance(d: Direction): Double = d.uncertaintyDeg.coerceIn(15.0, 30.0)
 
 /**
  * Signal strength mapped to 0..1 for sound, vibration and the proximity label.
@@ -253,7 +281,7 @@ class Locator(
         finder.reset()
         finder3d.reset()
         holds.reset()
-        _state.update { it.copy(bins = finder.binMeans(), bearing = null, sphere = finder3d.means(), bearing3d = null, holdAdvice = null) }
+        _state.update { it.copy(bins = finder.binMeans(), bearing = null, sphere = finder3d.means(), bearing3d = null, holdAdvice = null, direction = null) }
     }
 
     override fun setScan3d(on: Boolean) {
@@ -273,9 +301,9 @@ class Locator(
 
     /** The phone points at the measured direction of the source (±15°). */
     private fun aligned(st: LocatorState): Boolean {
-        val b = st.bearing ?: return false
+        val d = st.direction ?: return false
         val h = st.heading ?: return false
-        return b.confidence >= 0.15 && abs(RadioMath.norm180(b.bearingDeg - h)) < 15
+        return abs(RadioMath.norm180(d.azimuthDeg - h)) < aimTolerance(d)
     }
 
     /** One precision tap: a light tick, a firm click while facing the source, a heavy click right at it. */
@@ -454,6 +482,7 @@ class Locator(
         }
         val bins = finder.binMeans()
         val bearing = finder.estimate()
+        val direction = fuseDirection(bearing, bearing3d)
         val sweepDone = st.sweeping && finder.coverageDeg >= 340
         val dist = when (t.kind) {
             SourceKind.BLE -> RadioMath.bleDistance(sm, t.measuredPower ?: Settings.current.bleRefPower)
@@ -496,6 +525,7 @@ class Locator(
                 sphere = sphere,
                 bearing3d = bearing3d,
                 holdAdvice = holdAdvice,
+                direction = direction,
                 geoSamples = geoCount,
             )
         }

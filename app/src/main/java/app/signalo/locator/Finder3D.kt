@@ -1,5 +1,6 @@
 package app.signalo.locator
 
+import app.signalo.util.LinearFit
 import app.signalo.util.RadioMath
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -9,7 +10,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Direction to the source in 3D. Elevation: + above you, − below you. */
-class Bearing3D(val azimuthDeg: Double, val elevationDeg: Double, val spreadDb: Double, val confidence: Double)
+class Bearing3D(
+    val azimuthDeg: Double,
+    val elevationDeg: Double,
+    val spreadDb: Double,
+    val confidence: Double,
+    /** ± degrees (about 68 %) for azimuth and elevation. */
+    val azimuthUncDeg: Double = 180.0,
+    val elevationUncDeg: Double = 90.0,
+)
 
 /**
  * 3D direction finding: the signal strength is collected per direction the phone points to
@@ -65,36 +74,43 @@ class Finder3D(private val halfLifeMs: Double = 60_000.0) {
     @Synchronized
     fun means(): List<Double?> = sums.indices.map { if (weights[it] > 0.15) sums[it] / weights[it] else null }
 
+    @Synchronized
+    fun weights(): List<Double> = weights.toList()
+
+    /**
+     * Fits RSSI(d) = A + g·d over all measured directions d (unit vectors): the signal is strongest when the
+     * phone points along g. Robust re-weighting damps fades. With little up/down movement the vertical part
+     * is held near zero by a small ridge term, so the elevation then simply reads "level".
+     */
     fun estimate(): Bearing3D? {
         val m = means()
+        val wAll = weights()
         val filled = m.indices.filter { m[it] != null }
         val bands = filled.map { it / AZ }.distinct().size
         if (filled.size < 8 || bands < 2) return null
-        val max = filled.maxOf { m[it]!! }
-        val min = filled.minOf { m[it]!! }
-        var sx = 0.0
-        var sy = 0.0
-        var sz = 0.0
-        var sw = 0.0
-        for (i in filled) {
+        val rows = filled.map { i ->
             val az = Math.toRadians(centerAz(i))
             val el = Math.toRadians(centerEl(i))
-            // Sectors near the poles cover a smaller part of the sphere: weight by area, or up/down would be overrated.
-            val w = 10.0.pow((m[i]!! - max) / 5.0) * cos(el)
-            sx += w * cos(el) * sin(az)
-            sy += w * cos(el) * cos(az)
-            sz += w * sin(el)
-            sw += w
+            doubleArrayOf(1.0, cos(el) * sin(az), cos(el) * cos(az), sin(el))
         }
-        val len = sqrt(sx * sx + sy * sy + sz * sz)
-        if (len < 1e-9) return null
-        val az = RadioMath.norm360(Math.toDegrees(atan2(sx, sy)))
-        val el = Math.toDegrees(asin((sz / len).coerceIn(-1.0, 1.0)))
-        val concentration = len / sw
-        val spread = max - min
-        val coverage = (filled.size / 30.0).coerceAtMost(1.0)
-        val confidence = ((spread / 10.0).coerceIn(0.0, 1.0) * concentration * coverage).coerceIn(0.0, 1.0)
-        return Bearing3D(az, el, spread, confidence)
+        val y = DoubleArray(filled.size) { m[filled[it]]!! }
+        val w = DoubleArray(filled.size) { wAll[filled[it]].coerceAtMost(6.0) }
+        val total = w.sum()
+        val fit = LinearFit.fit(rows, y, w, doubleArrayOf(0.0, 1e-3, 1e-3, 0.02 * total)) ?: return null
+        val (ge, gn, gu) = Triple(fit.coef[1], fit.coef[2], fit.coef[3])
+        val gh = sqrt(ge * ge + gn * gn)
+        val g = sqrt(gh * gh + gu * gu)
+        if (g < 1e-9) return null
+        val az = RadioMath.norm360(Math.toDegrees(atan2(ge, gn)))
+        val el = Math.toDegrees(atan2(gu, gh))
+        // Error propagation.
+        val c = fit.cov
+        val varAz = if (gh > 1e-9) (gn * gn * c[1][1] + ge * ge * c[2][2] - 2 * ge * gn * c[1][2]) / (gh * gh * gh * gh) else Double.POSITIVE_INFINITY
+        val varEl = (gh * gh * c[3][3] + gu * gu * (ge * ge * c[1][1] + gn * gn * c[2][2]) / (gh * gh).coerceAtLeast(1e-9)) / (g * g * g * g)
+        val azUnc = Math.toDegrees(sqrt(varAz.coerceAtLeast(0.0))).let { if (it.isNaN()) 180.0 else it.coerceAtMost(180.0) }
+        val elUnc = Math.toDegrees(sqrt(varEl.coerceAtLeast(0.0))).let { if (it.isNaN()) 90.0 else it.coerceAtMost(90.0) }
+        val confidence = (1 - maxOf(azUnc, elUnc) / 45.0).coerceIn(0.0, 1.0)
+        return Bearing3D(az, el, 2 * g, confidence, azUnc, elUnc)
     }
 }
 

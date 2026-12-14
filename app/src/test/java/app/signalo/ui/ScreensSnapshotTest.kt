@@ -1,5 +1,6 @@
 package app.signalo.ui
 
+import app.signalo.locator.Direction
 import app.signalo.locator.Pose
 import app.signalo.locator.Hold
 import app.signalo.locator.HoldStats
@@ -241,7 +242,7 @@ class ScreensSnapshotTest {
         history = List(80) { -72.0 + it * 0.15 + ((it * 5) % 7 - 3) },
         distanceM = 1.6, heading = heading, compassAvailable = true, sweeping = false,
         bins = List(36) { i -> -64.0 + 9 * cos(Math.toRadians(i * 10.0 - 70)) },
-        bearing = Bearing(70.0, 17.5, 0.82, 360.0), sound = true, vibration = true,
+        bearing = Bearing(70.0, 17.5, 0.82, 360.0, 11.0), sound = true, vibration = true,
         geoRecording = true, geoSamples = 164,
         geoEstimate = GeoEstimate(52.51641, 13.37802, 6.5, GeoEstimate.Method.MODEL, 34.0, 164),
         myLocation = fix,
@@ -250,6 +251,7 @@ class ScreensSnapshotTest {
         sphere = sphereData.means(),
         bearing3d = sphereData.estimate(),
         holdAdvice = holdData.advice(Hold.FLAT_PORTRAIT),
+        direction = Direction(70.0, 31.0, 9.0, from3d = true),
     )
 
     private val noControls = object : LocatorControls {

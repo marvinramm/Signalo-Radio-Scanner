@@ -4,6 +4,13 @@ All notable changes to Signalo are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
+### Changed
+- **More accurate direction:** the direction is now fitted over all measurements (robust least squares) instead of averaging the strongest sectors. In a simulation with realistic noise the median error dropped from 20° to 12° (one turn) and to 9° with 3D measuring; outliers (90 % error) from 56° to 34°.
+- **The precision view uses 3D measuring:** a button in the precision card switches it on; the arrow then uses the more certain of the 2D and 3D estimates, shows *above/below you*, tilts with the elevation and has a height scale.
+- The precision view shows how certain the direction is (±°, as a shaded fan behind the arrow). "Straight ahead" and the success haptics widen with that uncertainty, so a rough estimate doesn't make you hunt for a 15° window.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
@@ -61,7 +68,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.2.0...HEAD
+[Unreleased]: ../../compare/v1.3.0...HEAD
+[1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

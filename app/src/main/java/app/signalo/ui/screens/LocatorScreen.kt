@@ -145,7 +145,7 @@ fun LocatorView(loc: LocatorControls, s: LocatorState) {
                 IconButton(onClick = { loc.setTarget(null) }) { Icon(Icons.Filled.Close, stringResource(R.string.action_stop)) }
             }
         }
-        item { PrecisionCard(s, fresh) }
+        item { PrecisionCard(s, fresh, loc) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

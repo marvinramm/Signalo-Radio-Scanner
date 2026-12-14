@@ -327,4 +327,8 @@
     <string name="hold_now">Houding: %s</string>
     <string name="hold_better">Houd de telefoon %1$s: ongeveer %2$d dB sterker</string>
     <string name="hold_best_now">Je houdt de telefoon al op de beste manier</string>
+    <string name="prec_above">Boven je</string>
+    <string name="prec_below">Onder je</string>
+    <string name="prec_3d_off">3D-meting toevoegen</string>
+    <string name="prec_3d_on">3D-meting actief</string>
 </resources>

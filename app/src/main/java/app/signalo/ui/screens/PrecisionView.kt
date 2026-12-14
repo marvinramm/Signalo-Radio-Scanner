@@ -1,5 +1,15 @@
 package app.signalo.ui.screens
 
+import kotlin.math.cos
+import app.signalo.locator.aimTolerance
+import app.signalo.locator.LocatorControls
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -57,14 +67,15 @@ private val Found = Color(0xFF16A34A)
  * and the card turns green while the phone points at the source or the source is right here.
  */
 @Composable
-fun PrecisionCard(s: LocatorState, fresh: Boolean) {
+fun PrecisionCard(s: LocatorState, fresh: Boolean, loc: LocatorControls? = null) {
     val t = s.target ?: return
     val sm = s.smoothed
-    val b = s.bearing?.takeIf { it.confidence >= 0.15 }
+    val d = s.direction
     val h = s.heading
-    val rel = if (b != null && h != null) RadioMath.norm180(b.bearingDeg - h) else null
+    val rel = if (d != null && h != null) RadioMath.norm180(d.azimuthDeg - h) else null
+    val el = d?.elevationDeg
     val here = fresh && isHere(s)
-    val aligned = fresh && rel != null && abs(rel) < 15
+    val aligned = fresh && rel != null && abs(rel) < aimTolerance(d!!)
     val bg by animateColorAsState(
         if (here || aligned) Found else MaterialTheme.colorScheme.surfaceContainerHigh, tween(350), label = "bg",
     )
@@ -78,7 +89,9 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean) {
                     !fresh -> stringResource(R.string.locate_no_signal)
                     here -> stringResource(R.string.prec_here)
                     rel == null -> stringResource(if (s.compassAvailable) R.string.prec_turn else R.string.prec_move)
-                    abs(rel) < 15 -> stringResource(R.string.prec_ahead)
+                    el != null && el > 50 -> stringResource(R.string.prec_above)
+                    el != null && el < -50 -> stringResource(R.string.prec_below)
+                    aligned -> stringResource(R.string.prec_ahead)
                     abs(rel) > 135 -> stringResource(R.string.prec_behind)
                     rel > 0 -> stringResource(R.string.prec_right)
                     else -> stringResource(R.string.prec_left)
@@ -87,7 +100,7 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean) {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
-            PrecisionGlyph(here, fresh, rel, fg, sm?.let { signalLevel(it, t.kind) } ?: 0.0)
+            PrecisionGlyph(here, fresh, rel, el, d?.uncertaintyDeg, fg, sm?.let { signalLevel(it, t.kind) } ?: 0.0)
             Spacer(Modifier.height(4.dp))
             val dist = s.distanceM
             Text(
@@ -103,16 +116,26 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean) {
                 listOfNotNull(
                     if (dist != null && sm != null) "${sm.roundToInt()} dBm" else null,
                     rel?.let { stringResource(R.string.prec_degrees, abs(it).roundToInt()) },
+                    d?.let { "±${it.uncertaintyDeg.roundToInt()}°" },
                 ).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodyMedium, color = sub,
             )
-            s.bearing3d?.takeIf { it.confidence >= 0.2 && abs(it.elevationDeg) > 20 }?.let {
-                Text(elevationText(it.elevationDeg), style = MaterialTheme.typography.titleSmall, color = fg)
+            el?.takeIf { abs(it) > 20 }?.let {
+                Text(elevationText(it), style = MaterialTheme.typography.titleSmall, color = fg)
             }
             s.holdAdvice?.takeIf { it.worthIt() }?.let {
                 Text(
                     stringResource(R.string.hold_better, holdName(it.best), it.gainDb.roundToInt()),
                     style = MaterialTheme.typography.titleSmall, color = fg, textAlign = TextAlign.Center,
+                )
+            }
+            if (loc != null && s.compassAvailable) {
+                Spacer(Modifier.height(6.dp))
+                FilterChip(
+                    selected = s.scan3d, onClick = { loc.setScan3d(!s.scan3d) },
+                    label = { Text(stringResource(if (s.scan3d) R.string.prec_3d_on else R.string.prec_3d_off)) },
+                    leadingIcon = { Icon(Icons.Filled.ViewInAr, null, Modifier.size(18.dp)) },
+                    colors = FilterChipDefaults.filterChipColors(labelColor = fg, iconColor = fg),
                 )
             }
         }
@@ -121,7 +144,7 @@ fun PrecisionCard(s: LocatorState, fresh: Boolean) {
 
 /** The arrow, a check mark when arrived, or pulsing rings while the direction is still unknown. */
 @Composable
-private fun PrecisionGlyph(here: Boolean, fresh: Boolean, rel: Double?, color: Color, level: Double) {
+private fun PrecisionGlyph(here: Boolean, fresh: Boolean, rel: Double?, el: Double?, uncDeg: Double?, color: Color, level: Double) {
     // Unwrap the angle so the arrow takes the short way round instead of spinning from 179° to -179°.
     val unwrapped = remember { FloatArray(1) }
     if (rel != null) unwrapped[0] += RadioMath.norm180(rel - unwrapped[0]).toFloat()
@@ -134,7 +157,22 @@ private fun PrecisionGlyph(here: Boolean, fresh: Boolean, rel: Double?, color: C
     Canvas(Modifier.fillMaxWidth(0.62f).aspectRatio(1f)) {
         when {
             here -> drawCheck(color)
-            rel != null && fresh -> rotate(angle, center) { drawArrow(color) }
+            rel != null && fresh -> {
+                // Uncertainty as a faint fan behind the arrow.
+                if (uncDeg != null) {
+                    val r = size.minDimension * 0.5f
+                    rotate(angle, center) {
+                        drawArc(
+                            color.copy(alpha = 0.14f), -90f - uncDeg.toFloat(), 2 * uncDeg.toFloat(), true,
+                            Offset(center.x - r, center.y - r), Size(2 * r, 2 * r),
+                        )
+                    }
+                }
+                // Up/down: the arrow tilts away (shorter) and a chevron shows the way.
+                val tilt = el?.let { cos(Math.toRadians(it.coerceIn(-70.0, 70.0))).toFloat() } ?: 1f
+                rotate(angle, center) { scale(1f, tilt, center) { drawArrow(color) } }
+                if (el != null) drawElevation(color, el)
+            }
             else -> drawRings(color, phase, fresh)
         }
     }
@@ -155,6 +193,19 @@ private fun DrawScope.drawArrow(color: Color) {
     }
     drawPath(p, color)
     drawPath(p, color, style = Stroke(w * 0.05f, join = StrokeJoin.Round))
+}
+
+/** Elevation scale at the right edge, like a spirit level: middle = level with you, top = straight up. */
+private fun DrawScope.drawElevation(color: Color, el: Double) {
+    val w = size.minDimension
+    val x = size.width - w * 0.02f
+    val top = size.height * 0.1f
+    val bottom = size.height * 0.9f
+    val mid = (top + bottom) / 2
+    drawLine(color.copy(alpha = 0.3f), Offset(x, top), Offset(x, bottom), w * 0.015f, StrokeCap.Round)
+    drawLine(color.copy(alpha = 0.5f), Offset(x - w * 0.03f, mid), Offset(x + w * 0.03f, mid), w * 0.012f, StrokeCap.Round)
+    val y = mid - (el.coerceIn(-90.0, 90.0) / 90.0).toFloat() * (mid - top)
+    drawCircle(color, w * 0.035f, Offset(x, y))
 }
 
 private fun DrawScope.drawCheck(color: Color) {

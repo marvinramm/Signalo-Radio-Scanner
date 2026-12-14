@@ -327,4 +327,8 @@
     <string name="hold_now">Posición: %s</string>
     <string name="hold_better">Sostén el móvil %1$s: unos %2$d dB más fuerte</string>
     <string name="hold_best_now">Ya sostienes el móvil de la mejor manera</string>
+    <string name="prec_above">Encima de ti</string>
+    <string name="prec_below">Debajo de ti</string>
+    <string name="prec_3d_off">Añadir medición 3D</string>
+    <string name="prec_3d_on">Medición 3D activa</string>
 </resources>

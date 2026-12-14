@@ -1,10 +1,12 @@
 package app.signalo.locator
 
+import app.signalo.util.LinearFit
 import app.signalo.util.RadioMath
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.math.sin
 
 class Bearing(
@@ -15,6 +17,8 @@ class Bearing(
     /** 0..1, combines spread, coverage and how concentrated the strong directions are. */
     val confidence: Double,
     val coverageDeg: Double,
+    /** Roughly the 68 % range of the bearing in degrees (±). */
+    val uncertaintyDeg: Double = 180.0,
 )
 
 /**
@@ -63,34 +67,41 @@ class DirectionFinder(val binCount: Int = 36, private val halfLifeMs: Double = 4
 
     val coverageDeg: Double @Synchronized get() = (0 until binCount).count { filled(it) } * sectorDeg
 
-    /** Returns null until at least a third of the circle has been covered. */
+    /** Weights of the sectors (number of samples, faded). */
+    @Synchronized
+    fun binWeights(): List<Double> = weights.toList()
+
+    /**
+     * Fits RSSI(θ) = A + a·cos θ + b·sin θ to all measured sectors (the body shadow is, to first order, a cosine
+     * around the source). Unlike picking the strongest sectors, every measurement counts, single noisy sectors
+     * barely move the result, and deep fades are damped by robust re-weighting. The spread of the residuals gives
+     * an honest uncertainty. Returns null until at least a third of the circle has been covered.
+     */
     fun estimate(): Bearing? {
         val means = binMeans()
+        val w = binWeights()
         val filled = means.indices.filter { means[it] != null }
         if (filled.size < binCount / 3) return null
-        // Light smoothing over neighbouring sectors reduces the influence of single outliers.
-        val smoothed = filled.associateWith { i ->
-            val neighbours = listOf(i - 1, i, i + 1).mapNotNull { means[(it + binCount) % binCount] }
-            neighbours.average()
-        }
-        val max = smoothed.values.max()
-        val min = smoothed.values.min()
-        var sx = 0.0
-        var sy = 0.0
-        var sw = 0.0
-        for ((i, m) in smoothed) {
-            // Weight by linear power relative to the strongest sector, sharpened so weak sectors barely count.
-            val w = 10.0.pow((m - max) / 5.0)
+        val rows = filled.map { i ->
             val a = Math.toRadians((i + 0.5) * sectorDeg)
-            sx += w * cos(a)
-            sy += w * sin(a)
-            sw += w
+            doubleArrayOf(1.0, cos(a), sin(a))
         }
-        val bearing = RadioMath.norm360(Math.toDegrees(atan2(sy, sx)))
-        val concentration = if (sw > 0) hypot(sx, sy) / sw else 0.0
-        val spread = max - min
+        val y = DoubleArray(filled.size) { means[filled[it]]!! }
+        // Cap the weight so lingering in one direction doesn't drown out the others.
+        val ww = DoubleArray(filled.size) { w[filled[it]].coerceAtMost(6.0) }
+        val fit = LinearFit.fit(rows, y, ww, doubleArrayOf(0.0, 1e-3, 1e-3)) ?: return null
+        val n = fit.coef[1] // north component (cos)
+        val e = fit.coef[2] // east component (sin)
+        val amp = hypot(n, e)
+        val bearing = RadioMath.norm360(Math.toDegrees(atan2(e, n)))
+        // Error propagation for θ = atan2(e, n).
+        val vn = fit.cov[1][1]
+        val ve = fit.cov[2][2]
+        val cne = fit.cov[1][2]
+        val varTheta = if (amp > 1e-9) (n * n * ve + e * e * vn - 2 * n * e * cne) / (amp * amp * amp * amp) else Double.POSITIVE_INFINITY
+        val unc = Math.toDegrees(sqrt(varTheta.coerceAtLeast(0.0))).coerceAtMost(180.0).let { if (it.isNaN()) 180.0 else it }
         val coverage = filled.size * sectorDeg
-        val confidence = ((spread / 10.0).coerceIn(0.0, 1.0) * (coverage / 360.0) * concentration).coerceIn(0.0, 1.0)
-        return Bearing(bearing, spread, confidence, coverage)
+        val confidence = (1 - unc / 45.0).coerceIn(0.0, 1.0)
+        return Bearing(bearing, 2 * amp, confidence, coverage, unc)
     }
 }

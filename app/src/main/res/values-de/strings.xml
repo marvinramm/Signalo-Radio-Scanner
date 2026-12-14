@@ -327,4 +327,8 @@
     <string name="hold_now">Haltung: %s</string>
     <string name="hold_better">Halte das Handy %1$s: etwa %2$d dB stärker</string>
     <string name="hold_best_now">Du hältst das Handy schon optimal</string>
+    <string name="prec_above">Über dir</string>
+    <string name="prec_below">Unter dir</string>
+    <string name="prec_3d_off">3D-Messung dazunehmen</string>
+    <string name="prec_3d_on">3D-Messung läuft</string>
 </resources>
