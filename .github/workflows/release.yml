@@ -1,0 +1,82 @@
+name: Release
+
+# Runs when a tag like v1.1.0 is pushed:
+#   git tag v1.1.0 && git push origin v1.1.0
+# or manually via Actions → Release → "Run workflow" (the tag is then derived from versionName).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Optional: own release key via repository secrets (see docs/RELEASE.md).
+      - name: Set up signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNALO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "SIGNALO_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "Using own release key."
+          else
+            echo "No secret set - using the shared project key from signing/."
+          fi
+
+      - name: Test and build release APK
+        env:
+          SIGNALO_KEYSTORE_PASSWORD: ${{ secrets.SIGNALO_KEYSTORE_PASSWORD }}
+          SIGNALO_KEY_ALIAS: ${{ secrets.SIGNALO_KEY_ALIAS }}
+          SIGNALO_KEY_PASSWORD: ${{ secrets.SIGNALO_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Rename, checksums and release notes
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/Signalo-${VERSION}.apk"
+          cd out && for f in *.apk; do sha256sum "$f" > "$f.sha256"; done && ls -la && cd ..
+          # Use this version's CHANGELOG section as release notes
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {found=1; next}
+            found && /^## \[/ {exit}
+            found && /^\[[^]]+\]: / {next}
+            found {print}
+          ' CHANGELOG.md \
+            | sed -E "s#\]\(([A-Za-z0-9_./-]+\.md)\)#](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${TAG}/\1)#g" \
+            > release-notes.md
+          sed "s|REPO_URL|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}|g" docs/release-footer.md >> release-notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Signalo ${{ steps.v.outputs.tag }}
+          body_path: release-notes.md
+          files: |
+            out/*.apk
+            out/*.sha256
