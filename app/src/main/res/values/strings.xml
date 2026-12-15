@@ -334,4 +334,5 @@
     <string name="prec_3d_off">Add 3D measuring</string>
     <string name="prec_3d_on">3D measuring on</string>
     <string name="prec_more_turn">Turn once more for a sharper direction: ±%1$d° → about ±%2$d°</string>
+    <string name="open_source_licenses">Open-source licenses</string>
 </resources>

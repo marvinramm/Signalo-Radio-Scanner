@@ -1,6 +1,7 @@
 package app.signalo.ui.screens
 
 import app.signalo.settings.Settings
+import app.signalo.showThirdPartyNotices
 import app.signalo.settings.VibrationStyle
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -229,6 +230,7 @@ fun SettingsScreen(s: AppSettings, onChange: ((AppSettings) -> AppSettings) -> U
                     TextButton(onClick = { open(context, REPO_URL) }) { Text(stringResource(R.string.set_source)) }
                     TextButton(onClick = { open(context, "$REPO_URL/blob/main/LICENSE.md") }) { Text(stringResource(R.string.set_license)) }
                 }
+                TextButton(onClick = { showThirdPartyNotices(context) }) { Text(stringResource(R.string.open_source_licenses)) }
             }
         }
     }

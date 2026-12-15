@@ -332,4 +332,5 @@
     <string name="prec_3d_off">Aggiungi misura 3D</string>
     <string name="prec_3d_on">Misura 3D attiva</string>
     <string name="prec_more_turn">Fai un altro giro per una direzione più precisa: ±%1$d° → circa ±%2$d°</string>
+    <string name="open_source_licenses">Licenze open source</string>
 </resources>

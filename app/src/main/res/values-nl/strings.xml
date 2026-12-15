@@ -332,4 +332,5 @@
     <string name="prec_3d_off">3D-meting toevoegen</string>
     <string name="prec_3d_on">3D-meting actief</string>
     <string name="prec_more_turn">Draai nog een keer voor een preciezere richting: ±%1$d° → ongeveer ±%2$d°</string>
+    <string name="open_source_licenses">Opensourcelicenties</string>
 </resources>

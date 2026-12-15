@@ -332,4 +332,5 @@
     <string name="prec_3d_off">3D-Messung dazunehmen</string>
     <string name="prec_3d_on">3D-Messung läuft</string>
     <string name="prec_more_turn">Dreh dich noch einmal für eine genauere Richtung: ±%1$d° → etwa ±%2$d°</string>
+    <string name="open_source_licenses">Open-Source-Lizenzen</string>
 </resources>

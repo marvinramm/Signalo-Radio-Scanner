@@ -4,6 +4,9 @@ All notable changes to Signalo are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+### Added
+- **Open-source licenses:** Settings → About shows the licenses of all libraries in the app. They are included in the APK, so this works offline.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added
